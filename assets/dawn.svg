@@ -1,5 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320">
+<style>
+#night:target~.sky{fill:url(#nightSky)}
+#fajr:target~.sky{fill:url(#early)}
+#sunset:target~.sky{fill:url(#gold)}
+#day:target~.sky{fill:url(#blue)}
+.stars,.moon{display:none}
+#night:target~.moon,#night:target~.stars,#fajr:target~.stars{display:inline}
+#night:target~.sun,#night:target~.birds,#fajr:target~.sun{display:none}
+#day:target~.sun{transform:translateY(-80px)}
+#sunset:target~.sun{fill:#ffe1a2;transform:translateY(14px)}
+</style>
+<g id="night"/><g id="day"/><g id="sunset"/><g id="fajr"/>
 <defs>
+<linearGradient id="blue" x2="0" y2="1"><stop stop-color="#72c2eb"/><stop offset=".68" stop-color="#f9fcff"/></linearGradient>
+<linearGradient id="early" x2="0" y2="1"><stop stop-color="#726fb4"/><stop offset=".42" stop-color="#ecc2ce"/><stop offset=".65" stop-color="#ffdeaa"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#bb7e93"/><stop offset=".48" stop-color="#ff995f"/><stop offset=".7" stop-color="#ffdf94"/></linearGradient>
+<linearGradient id="nightSky" x2="0" y2="1"><stop stop-color="#253665"/><stop offset=".7" stop-color="#708ed2"/></linearGradient>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a8d9ef"/><stop offset=".58" stop-color="#fff6d8"/><stop offset="1" stop-color="#ffd792"/></linearGradient>
 <linearGradient id="fade"><stop offset=".42" stop-color="#fff9e9" stop-opacity="0"/><stop offset="1" stop-color="#fff9e9"/></linearGradient>
 <linearGradient id="d"><stop stop-color="#40746b"/><stop offset=".65" stop-color="#76a597"/><stop offset="1" stop-color="#cfce94"/></linearGradient>
@@ -9,8 +25,10 @@
 <path id="tree" fill="currentColor" d="M0 0Q-24 -14 0 -103Q24 -14 0 0"/>
 <path id="bird" fill="#355850" d="M0 0Q8 -2 13 4Q17 -4 28 -4Q18 -1 14 8Q9 2 0 0"/>
 </defs>
-<path fill="url(#sky)" d="M0 0H820V320H0Z"/>
-<g fill="#fffdf0"><circle cx="378" cy="149" r="51" opacity=".32"/><circle cx="378" cy="149" r="39"/><path opacity=".57" d="M0 64Q66 26 99 56L189 71H0M396 93Q477 82 525 53Q560 35 613 64L750 93"/></g>
+<path class="sky" fill="url(#sky)" d="M0 0H820V320H0Z"/>
+<path class="moon" transform="translate(-60 15)" fill="#fff4cd" d="M380 33a41 41 0 1 0 38 65a37 37 0 0 1-38-65"/>
+<g class="stars" fill="#fffcdb"><path d="M182 22l3 10 9 3-9 3-3 10-3-10-9-3 9-3ZM51 61l2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM291 23l2 6 6 2-6 2-2 6-2-6-6-2 6-2"/><circle cx="0" cy="10" r="1.0"/><circle cx="113" cy="57" r="1.55"/><circle cx="226" cy="104" r="2.1"/><circle cx="339" cy="43" r="1.0"/><circle cx="452" cy="90" r="1.55"/><circle cx="56" cy="29" r="2.1"/><circle cx="169" cy="76" r="1.0"/><circle cx="282" cy="15" r="1.55"/><circle cx="395" cy="62" r="2.1"/><circle cx="508" cy="109" r="1.0"/><circle cx="112" cy="48" r="1.55"/><circle cx="225" cy="95" r="2.1"/><circle cx="338" cy="34" r="1.0"/><circle cx="451" cy="81" r="1.55"/><circle cx="55" cy="20" r="2.1"/><circle cx="168" cy="67" r="1.0"/><circle cx="281" cy="114" r="1.55"/><circle cx="394" cy="53" r="2.1"/><circle cx="507" cy="100" r="1.0"/><circle cx="111" cy="39" r="1.55"/><circle cx="224" cy="86" r="2.1"/><circle cx="337" cy="25" r="1.0"/><circle cx="450" cy="72" r="1.55"/></g>
+<g class="sun" fill="#fffdf0"><circle cx="378" cy="149" r="51" opacity=".32"/><circle cx="378" cy="149" r="39"/><path opacity=".57" d="M0 64Q66 26 99 56L189 71H0M396 93Q477 82 525 53Q560 35 613 64L750 93"/></g>
 <path fill="#a8c8bf" d="M0 162L62 141L172 184L285 161L360 195L508 130L628 185L820 155V320H0"/>
 <path fill="#7fa998" d="M0 150L130 195L278 184L410 225L564 163L820 225V320H0"/>
 <path fill="#ffedbe" d="M247 222H605L388 257L535 299H84"/>
@@ -22,6 +40,6 @@
 <g color="#245a49"><use href="#tree" x="28" y="215"/><use href="#tree" x="49" y="242"/><use href="#tree" x="310" y="315"/><use href="#tree" transform="translate(330 315) scale(.72)"/></g>
 <path fill="#255744" d="M0 245Q154 231 296 320H0"/>
 <path fill="#a2bb59" d="M0 268Q70 263 185 320H0M320 320Q575 237 820 264V320"/>
-<use href="#bird" x="290" y="60"/><use href="#bird" transform="translate(327 78) scale(.65)"/><use href="#bird" transform="translate(351 45) scale(.54)"/>
-<path fill="url(#fade)" d="M0 0H820V320H0Z"/>
+<g class="birds"><use href="#bird" x="290" y="60"/><use href="#bird" transform="translate(327 78) scale(.65)"/><use href="#bird" transform="translate(351 45) scale(.54)"/>
+</g><path fill="url(#fade)" d="M0 0H820V320H0Z"/>
 </svg>

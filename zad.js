@@ -108,47 +108,45 @@ function strip(s) {
     "</div>"
   );
 }
+// Scene changes are decorative. They never determine prayer times.
+function sceneAt(now, events) {
+  const [fajr, rise, , , set, isha] = events.map((e) => +e.t);
+  if (![fajr, rise, set, isha].every(Number.isFinite)) return "day";
+  if (+now < fajr || +now >= isha) return "night";
+  if (+now < rise) return "fajr";
+  if (+now < rise + 45 * 60000) return "sunrise";
+  return +now >= set - 30 * 60000 ? "sunset" : "day";
+}
+let sceneEvents = [];
 function home() {
-  const plan = activePlan();
-  const pending = plan ? schedule(plan, date()) : null;
-  const saved = get(editionKey("position"), null);
-  return `<section class="hero">${row(link("location", esc(cfg.city), "map-pin", "city") + "<span>" + (ministryDates()[date()] ? "جدول الوزارة • " + esc(ministryDates()[date()].hijri) : "أم القرى • " + hijri(date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })) + "</span>")}
+  const today = date(),
+    plan = activePlan(),
+    saved = get(editionKey("position"), null);
+  const local = ministryDates()[today];
+  sceneEvents = times(today);
+  const pending = plan ? schedule(plan, today) : null;
+  const percent = plan
+    ? pending.pending.length
+      ? Math.min(99, Math.round((100 * plan.done.length) / plan.days))
+      : 100
+    : 0;
+  const editionName = edition === "warsh" ? "ورش" : "حفص";
+  const start = chapters.length ? (saved ? resume() : address("1:1")) : "quran";
+  return `<section class="hero" data-scene="${sceneAt(new Date(), sceneEvents)}">
+ <div class="landscape" aria-hidden="true"></div>
+ ${row(link("location", esc(cfg.city), "map-pin", "city") + link("calendar", local ? "جدول الوزارة • " + esc(local.hijri) : "أم القرى • " + hijri(today), null, "homeDate"))}
  <div class="timeLine">${liveTime()}<small>${next?.official ? "جدول الوزارة" : "تقديري"}</small></div>
- <h1>${next ? "صلاة " + prayers[next.k] + (date(next.t) !== date() ? " غدًا" : "") + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
+ <h1>${next ? prayers[next.k] + (date(next.t) !== today ? " غدًا" : "") + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
  ${next ? '<div class="remaining">متبقّي <bdi id="left">' + duration(next.t - Date.now()) + "</bdi></div>" : ""}
- ${link("prayer", "مواقيت الصلاة", "clock-3", "primary")}</section>
- ${strip(date())}
- <div class="featured">${[
-   [
-     "quran",
-     "القرآن الكريم",
-     chapters.length
-       ? saved
-         ? label(position())
-         : "تصفّح السور والأجزاء"
-       : "بانتظار المراجعة",
-   ],
-   [
-     "plan",
-     "ختمتي",
-     plan
-       ? num(plan.done.length) +
-         " من " +
-         num(plan.days) +
-         " وردًا" +
-         (pending.missed.length
-           ? " • " + num(pending.missed.length) + " فائت"
-           : "")
-       : "حدّد مدة ختم القرآن",
-   ],
- ]
-   .map(
-     ([k, n, sub]) =>
-       `<a href="#${k === "quran" && get(editionKey("position"), null) ? resume() : k}"><i>${icon(pages[k][1])}</i><div>${n}<small>${sub}</small>${k === "plan" && plan ? `<progress aria-label="الأوراد المكتملة" max="${plan.days}" value="${plan.done.length}"></progress>` : ""}</div>${icon("chevron-left")}</a>`,
-   )
-   .join("")}</div>
+ ${link("prayer", "مواقيت الصلاة", "clock-3", "prayerLink")}</section>
+ ${strip(today)}
+ <div class="readHub">
+ <div class="continue">${link(start, !chapters.length ? "القرآن الكريم" : saved ? "متابعة القراءة" : "ابدأ القراءة", "book-open", "primary")}<small>${chapters.length ? editionName + " • " + label(position()) : "بانتظار المراجعة"}</small></div>
+ <a class="planLink" href="#plan"><div class="miniRing" style="--done:${percent}%">${plan ? num(percent) + "٪" : icon("book-marked")}</div>
+ <div>ختمتي<small>${plan ? num(plan.done.length) + " من " + num(plan.days) + " وردًا" + (pending.missed.length ? " • " + num(pending.missed.length) + " فائت" : "") : "أنشئ خطة الختم"}</small></div></a>
+ </div>
  <div class="toolHeading"><h2>أدواتي اليومية</h2>${link("saved", "علاماتي", "bookmark")}</div>${grid(tools)}
- <small>${ministryDay(date()) ? "جدول الوزارة" : "الأوقات تقديرية"} • ${esc(cfg.city)} • ${esc(zoneLabel())}. اضغط على اسم الموقع لتغييره.</small>`;
+ <small>${ministryDay(today) ? "جدول الوزارة" : "الأوقات تقديرية"} • ${esc(cfg.city)} • ${esc(zoneLabel())}. اضغط على اسم الموقع لتغييره.</small>`;
 }
 function searchList(items) {
   return (
@@ -189,11 +187,11 @@ function track() {
   record(target);
   // Near the bottom scrollIntoView is clamped. Don't let a neighbouring
   // verse in the initial observer frame replace the requested reference.
-  let lastY = scrollY;
+  readingY = scrollY;
   observer = new IntersectionObserver(
     (entries) => {
-      if (scrollY === lastY) return;
-      lastY = scrollY;
+      if (Math.abs(scrollY - readingY) < 5) return;
+      readingY = scrollY;
       const el = entries.find((e) => e.isIntersecting);
       if (el && el.target.isConnected) record(el.target);
     },
@@ -238,13 +236,18 @@ function prayerHero() {
 function locationForm() {
   return (
     btn("gps", "تحديد موقعي الآن", "locate-fixed") +
-    `<p>الموقع يُحفظ على هذا الجهاز فقط. أعد تحديده عند السفر وتحقق من المنطقة الزمنية.</p>
+    `<p id="geoNote" role="status">لا يُحفظ الموقع إلا عند التأكيد. أعد تحديده عند السفر أو اختر مدينة يدويًا.</p>
  <label>مدينة مغربية<select id="cities"><option value="">اختر مدينة</option>${Object.keys(
    cities,
  )
-   .map((c) => "<option>" + c + "</option>")
+   .map(
+     (c) =>
+       "<option" + (c === cfg.city ? " selected" : "") + ">" + c + "</option>",
+   )
    .join("")}</select></label>
- <form id="geo"><div class="two">${["lat", "lon"].map((k, i) => `<label>${i ? "خط الطول" : "خط العرض"}<input dir="ltr" type="number" step="any" min="-${i ? 180 : 90}" max="${i ? 180 : 90}" required name="${k}" value="${cfg[k]}"></label>`).join("")}</div>
+ <form id="geo"><label class="item" id="cityOpt" ${ministryId() ? "" : "hidden"}><input name="preferMinistry" type="checkbox" ${get("habous", false) ? "checked" : ""}>تفضيل جدول وزارة الأوقاف عند توفره</label>
+ <small id="cityPrivacy" ${ministryId() ? "" : "hidden"}>يتصل بموقع الوزارة برقم المدينة فقط دون إحداثياتك. إذا تعذّر التحقق من الجدول تظهر التقديرات.</small>
+ <div class="two">${["lat", "lon"].map((k, i) => `<label>${i ? "خط الطول" : "خط العرض"}<input dir="ltr" type="number" step="any" min="-${i ? 180 : 90}" max="${i ? 180 : 90}" required name="${k}" value="${cfg[k]}"></label>`).join("")}</div>
  <label>المنطقة الزمنية<select name="zone" required>${[...new Set([morocco, cfg.zone, Intl.DateTimeFormat().resolvedOptions().timeZone, "UTC", ...(Intl.supportedValuesOf?.("timeZone") || [])])].map((z) => `<option value="${esc(z)}" ${cfg.zone === z ? "selected" : ""}>${esc(zoneLabel(z))}</option>`).join("")}</select></label>
  <small>يتبع توقيت المغرب تغييرات الساعة تلقائيًا. خارج المغرب اختر المنطقة المطابقة لإحداثياتك.</small>
  <label>طريقة الحساب<select name="method">${Object.entries(methods)
@@ -330,6 +333,14 @@ function calendar() {
         btn("month:" + date(), "اليوم", "calendar-days") +
         btn("month:" + end, "التالي", "chevron-left"),
     ) +
+    (local[date()]
+      ? `<p class="prayerSource">اليوم حسب جدول الوزارة • ${esc(local[date()].hijri)}</p>`
+      : cfg.zone === morocco
+        ? `<p class="prayerSource">التاريخ المعروض تقديري. لا يتوفر جدول مغربي مطابق لليوم.</p>`
+        : "") +
+    (cfg.zone === morocco
+      ? `<a class="source" href="${ministryUrl(ministryId())}" target="_blank" rel="noreferrer">راجع جدول وزارة الأوقاف ↗</a>`
+      : "") +
     (cells.includes("maDay")
       ? "<p>الرقم الإضافي المحاط بإطار هو اليوم الهجري حسب جدول وزارة الأوقاف المغربية. اختر التاريخ لعرض اسم الشهر والمصدر.</p>"
       : "") +
@@ -605,31 +616,64 @@ function theme() {
   document.documentElement.style.fontSize = get("size", 18) + "px";
   document.body.classList.toggle("dark", get("dark", false));
 }
+let geoRequest = 0;
+function cityControls() {
+  $("#cityOpt").hidden = $("#cityPrivacy").hidden = !$("#cities").value;
+}
+function preferMinistry(on) {
+  save("habous", on);
+  if (!on)
+    for (const id of Object.values(cityIds))
+      localStorage.removeItem("zad:table" + id);
+}
 function locate() {
-  if (!navigator.geolocation)
-    return toast("الموقع غير متاح. اختر المدينة يدويًا.");
-  toast("جارٍ تحديد الموقع…");
+  const form = $("#geo"),
+    note = $("#geoNote"),
+    select = $("#cities"),
+    request = ++geoRequest;
+  const current = () => form.isConnected && request === geoRequest;
+  const fail = (error) => {
+    if (!current()) return;
+    note.textContent =
+      (error?.code === 1 ? "لم يُمنح إذن الموقع." : "تعذّر تحديد الموقع.") +
+      " اختر مدينة أو أدخل الإحداثيات يدويًا.";
+    select.focus();
+  };
+  if (!navigator.geolocation) return fail();
+  note.textContent = "جارٍ تحديد الموقع… يمكنك اختيار المدينة يدويًا.";
   navigator.geolocation.getCurrentPosition(
     ({ coords: c }) => {
-      if (!$("#geo")) return;
-      const f = $("#geo").elements;
+      if (!current()) return;
+      const f = form.elements,
+        near = nearestCity(c.latitude, c.longitude);
       f.lat.value = c.latitude.toFixed(5);
       f.lon.value = c.longitude.toFixed(5);
-      const near = nearestCity(c.latitude, c.longitude);
       f.zone.value = near
         ? morocco
         : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       f.method.value = f.zone.value === morocco ? "MA" : "MuslimWorldLeague";
-      $("#geo").dataset.near = near || "";
-      $("#cities").value = "";
-      $("#geo").dataset.gps = "yes";
-      toast(
+      form.dataset.near = near || "";
+      form.dataset.gps = "yes";
+      select.value = "";
+      cityControls();
+      note.textContent =
         (near ? "بالقرب من " + near + " • " : "") +
-          "تحقق من المنطقة الزمنية ثم احفظ",
-      );
+        "تحقق من المنطقة الزمنية ثم احفظ الإحداثيات.";
+      if (near) {
+        note.append(" أو اختر المدينة للاستفادة من جدول الوزارة. ");
+        const choose = document.createElement("button");
+        choose.type = "button";
+        choose.id = "nearCity";
+        choose.textContent = "اختيار " + near;
+        choose.onclick = () => {
+          select.value = near;
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+        note.append(choose);
+      }
     },
-    () => toast("تعذّر تحديد الموقع. اختر المدينة يدويًا."),
-    { timeout: 12000 },
+    fail,
+    { timeout: 12000, maximumAge: 60000, enableHighAccuracy: true },
   );
 }
 main.onclick = (e) => {
@@ -751,7 +795,10 @@ main.oninput = ({ target: t }) => {
     $("#emptySearch").hidden = !!$("#results > :not([hidden])");
   }
   if (["lat", "lon"].includes(t.name)) {
+    geoRequest++;
+    $("#geoNote").textContent = "إحداثيات يدوية • تحقّق من المنطقة الزمنية.";
     $("#cities").value = "";
+    cityControls();
     $("#geo").dataset.gps = "";
   }
 };
@@ -766,11 +813,9 @@ main.onchange = ({ target: t }) => {
     return;
   }
   if (t.id === "habous") {
-    save("habous", t.checked);
+    preferMinistry(t.checked);
     if (t.checked) syncMinistry(true);
-    else
-      for (const id of Object.values(cityIds))
-        localStorage.removeItem("zad:table" + id);
+
     render();
   }
   if (t.id === "callFile" && t.files.length) {
@@ -780,6 +825,13 @@ main.onchange = ({ target: t }) => {
     recording(file)
       .then(() => toast("حُفظ الملف محليًا"))
       .catch(() => toast("تعذّر حفظ الملف"));
+  }
+  if (t.id === "cities") {
+    cityControls();
+    geoRequest++;
+    $("#geoNote").textContent = t.value
+      ? "تم اختيار " + t.value + " • احفظ لتطبيق المواقيت."
+      : "أدخل الإحداثيات أو حدّد موقعك.";
   }
   if (t.id === "cities" && t.value) {
     const f = $("#geo").elements;
@@ -860,6 +912,7 @@ main.onsubmit = async (e) => {
       zone: v.zone,
       offsets: Object.fromEntries(Object.keys(prayers).map((k) => [k, +v[k]])),
     };
+    if (ministryId()) preferMinistry(f.elements.preferMinistry.checked);
     save("geo", cfg);
     day = month = shown = date();
     location.hash = "prayer";
@@ -905,6 +958,11 @@ function tick() {
   }
   if (next && next.t <= Date.now() && ["home", "prayer"].includes(route))
     render();
+  const hero = $(".hero[data-scene]");
+  if (hero) {
+    const phase = sceneAt(new Date(), sceneEvents);
+    if (hero.dataset.scene !== phase) hero.dataset.scene = phase;
+  }
   if ($("#now")) $("#now").textContent = clock(new Date(), true);
   if ($("#left")) $("#left").textContent = duration(next.t - Date.now());
 }

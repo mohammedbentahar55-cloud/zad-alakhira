@@ -85,7 +85,7 @@ function welcome() {
     d.innerHTML = `<div class="introArt"><img src="assets/logo.webp" alt="زادنا للآخرة" width="86" height="86"></div><div class="introBody"><small>الخطوة ${num(step + 1)} من ٢</small><h2 tabindex="-1" id="introTitle">${step ? "مواقيت تناسب موقعك" : "أهلًا بك في زادنا للآخرة"}</h2>
  ${
    step
-     ? `<p>اختر مدينتك لحساب المواقيت واتجاه القبلة. يمكنك لاحقًا استخدام موقع الجهاز أو إدخال الإحداثيات.</p><label>المدينة<select id="firstCity"><option value="">${esc(cfg.city)} • الإعداد الحالي</option>${Object.keys(
+     ? `<p>اختر مدينة لحساب المواقيت واتجاه القبلة، أو اسمح بتحديد موقعك ثم راجعه قبل الحفظ.</p>${btn("firstGPS", "تحديد موقعي", "locate-fixed")}<label>المدينة<select id="firstCity"><option value="">${esc(cfg.city)} • الإعداد الحالي</option>${Object.keys(
          cities,
        )
          .map((c) => "<option>" + c + "</option>")
@@ -126,6 +126,13 @@ function welcome() {
   };
   d.onclick = (e) => {
     const action = e.target.closest("button")?.dataset.do;
+    if (action === "firstGPS") {
+      city = "";
+      history.replaceState(null, "", "#location");
+      finish(true);
+      locate();
+      return;
+    }
     if (action === "advance" && step) return finish(true);
     if (action === "skip") return finish(false);
     if (action === "advance" || action === "back") {

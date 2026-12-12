@@ -197,7 +197,9 @@ function pageReader() {
  ${after ? link(pageRoute(p + 1, pageStart(p + 1), day), "التالية", "chevron-left") : limited ? link("plan/" + day, "ختمتي", "check") : "<div></div>"}</div></section>
  <small>حدود الصفحات وفق مصحف المدينة. تتغيّر الأسطر مع حجم الخط. اضغط رقم الآية لحفظها.</small>${source}`;
 }
+let readingY = 0;
 function rememberReading(ref, folio = 0) {
+  readingY = scrollY;
   const id = globalId(ref);
   if (!id) return;
   const page = folio || division("page", id);
@@ -239,11 +241,11 @@ function trackPage() {
   else target.scrollIntoView();
   // Near the bottom scrollIntoView is clamped. Don't let a neighbouring
   // verse in the initial observer frame replace the requested reference.
-  let lastY = scrollY;
+  readingY = scrollY;
   observer = new IntersectionObserver(
     (entries) => {
-      if (scrollY === lastY) return;
-      lastY = scrollY;
+      if (Math.abs(scrollY - readingY) < 5) return;
+      readingY = scrollY;
       const visible = entries.find(
         (x) => x.isIntersecting && x.target.isConnected,
       );
