@@ -1,6 +1,7 @@
 """Test the first run, offline use, reading editions and their separate state."""
 import os
 from playwright.sync_api import sync_playwright
+from browser_utils import until
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM","/usr/bin/chromium"),args=["--no-sandbox"])
@@ -21,10 +22,10 @@ with sync_playwright() as pw:
     assert t.evaluate("Array.from({length:365},(_,i)=>i+1).every(n=>Array.from({length:n},(_,i)=>portion(i,n)[2]).reduce((a,b)=>a+b)===divisions[edition][planUnit(n)].length)")
     def go(r):
         t.evaluate("r=>{location.hash=r}",r)
-        t.wait_for_function("r=>route===r",arg=r.split('/')[0])
+        until(t,"r=>route===r",arg=r.split('/')[0])
     go("install")
     if t.url.startswith("http") and "Zadona.html" not in t.url:
-        t.wait_for_function("document.querySelector('#offline').textContent.includes('تم حفظ')")
+        until(t,"document.querySelector('#offline').textContent.includes('تم حفظ')")
     if "Zadona.html" not in t.url: t.context.set_offline(True)
     t.reload()
     t.context.set_offline(True)

@@ -79,7 +79,14 @@ function grid(keys) {
     "</div>"
   );
 }
-const position = () => get(editionKey("position"), "1:1");
+function position() {
+  const ref = get(editionKey("position"), "1:1");
+  return globalId(ref) ? ref : "1:1";
+}
+function bookmarks() {
+  const refs = get(editionKey("marks"), []);
+  return Array.isArray(refs) ? refs.filter((r) => globalId(r)) : [];
+}
 const address = (r) => "read/" + r.replace(":", "/");
 function label(r) {
   const [s, v] = r.split(":");
@@ -168,7 +175,7 @@ function reader() {
     hi = s === endS ? endV : c?.verses.length;
   const suffix = limited ? "/" + dayIndex : "";
   if (!c || s < startS || s > endS) return "السورة غير متاحة";
-  const marks = get(editionKey("marks"), []);
+  const marks = bookmarks();
   return `<div class="toolbar">${link("quran", "السور", "layout-grid")}${link("saved", "العلامات", "bookmark")}<label>الآية <select id="jump">${c.verses.map((_, i) => (i + 1 < lo || i + 1 > hi ? "" : `<option value="${i + 1}" ${i + 1 === +part ? "selected" : ""}>${num(i + 1)}</option>`)).join("")}</select></label></div>
  ${limited ? link("plan/" + dayIndex, "ورد " + p.dates[+dayIndex] + " • إلى " + label(end), "book-marked") : ""}${source}<small>اضغط على علامة الآية لحفظها. يُحفظ موضع القراءة تلقائيًا.</small>
  ${c.verses.map((v, i) => (i + 1 < lo || i + 1 > hi ? "" : `<section id="a${i + 1}" class="ayah"><p>${edition === "warsh" && i === 0 && s !== 9 ? '<strong class="basmala">' + warsh.bismillah + "</strong>" : ""}${clipped(v, limited ? globalId(s + ":" + (i + 1)) : 0, limited)}${limited?.until && s === endS && i + 1 === endV ? "" : " ﴿" + num(i + 1) + "﴾"}</p><button data-do="mark:${s}:${i + 1}" aria-label="حفظ الآية ${i + 1}" aria-pressed="${marks.includes(s + ":" + (i + 1))}">${icon("bookmark")}</button></section>`)).join("")}
@@ -278,13 +285,17 @@ function qibla() {
  <p>ضع الهاتف أفقيًا في الوضع الرأسي بعيدًا عن المعادن والمغناطيس. قد يتطلب آيفون إذن الحركة، وقد لا يوفّر أندرويد اتجاهًا مطلقًا. قد يعتمد المستشعر على الشمال المغناطيسي وتتأثر الدقّة بالمعايرة. تحقّق من علامة محلية موثوقة.</p>`
   );
 }
+let compassSession = 0;
 function heading(e) {
   if (route !== "qibla") return;
-  const h = Number.isFinite(e.webkitCompassHeading)
-    ? e.webkitCompassHeading
-    : e.absolute && Number.isFinite(e.alpha)
-      ? 360 - e.alpha
-      : null;
+  const h =
+    Number.isFinite(e.webkitCompassHeading) &&
+    e.webkitCompassHeading >= 0 &&
+    !(e.webkitCompassAccuracy < 0)
+      ? e.webkitCompassHeading
+      : e.absolute && Number.isFinite(e.alpha)
+        ? 360 - e.alpha
+        : null;
   if (h === null) return;
   clearTimeout(watch);
   $("#needle").style.transform =
@@ -294,6 +305,7 @@ function heading(e) {
     "قراءة تقريبية • اتجاه الجهاز " + Math.round(h % 360) + "°";
 }
 async function compass() {
+  const request = ++compassSession;
   try {
     const D = window.DeviceOrientationEvent;
     if (
@@ -301,7 +313,7 @@ async function compass() {
       (D.requestPermission && (await D.requestPermission()) !== "granted")
     )
       throw Error();
-    if (route !== "qibla") return;
+    if (route !== "qibla" || request !== compassSession) return;
     $("#status").textContent = "انتظار قراءة البوصلة…";
     clearTimeout(watch);
     watch = setTimeout(() => {
@@ -312,7 +324,7 @@ async function compass() {
     for (const type of ["deviceorientationabsolute", "deviceorientation"])
       window.addEventListener(type, heading);
   } catch {
-    toast("البوصلة غير متاحة أو لم يُمنح الإذن");
+    if (request === compassSession) toast("البوصلة غير متاحة أو لم يُمنح الإذن");
   }
 }
 function alerts() {
@@ -322,7 +334,7 @@ function alerts() {
  <small>حتى ١٥ ميغابايت • يُحفظ محليًا. جرّب الصوت قبل التفعيل. قد يمنع المتصفح التشغيل التلقائي حتى مع الإذن.</small>
  ${row(btn("playCall", "تجربة الصوت", "bell") + btn("removeCall", "حذف الملف", "x"))}
  <label class="item"><input type="checkbox" name="audio" ${a.audio ? "checked" : ""}>تشغيل الأذان عند الصلوات الخمس مع التذكير</label></details>
- ${["morning", "evening"].map((k) => `<label>${pages[k][0]}<input type="time" name="${k}" value="${a[k] || ""}"></label>`).join("")}
+ ${["morning", "evening"].map((k) => `<label>${pages[k][0]}<input type="time" name="${k}" value="${esc(a[k] || "")}"></label>`).join("")}
  <small>المنطقة • ${esc(zoneLabel())}. اترك الوقت فارغًا لإلغاء التذكير.</small>
  ${row('<button class="primary">حفظ التذكيرات</button>' + btn("mute", "إيقاف الكل", "x"))}</form>
  <p>يعمل التنبيه داخل التطبيق أثناء تشغيل الصفحة فقط. إغلاقها أو قفل الشاشة أو تقييد البطارية في أندرويد أو آيفون قد يمنع التنبيه. إشعارات النظام تحتاج دعم المتصفح والإذن، وعلى آيفون قد تتطلب تثبيت التطبيق على الشاشة الرئيسية. لا يوجد دفع من خادم أو ضمان للتشغيل في الخلفية.</p>`;
@@ -487,7 +499,7 @@ function page() {
     case "saved":
       return (
         editions() +
-        (get(editionKey("marks"), [])
+        (bookmarks()
           .map((r) => link(address(r), label(r), "bookmark", "item"))
           .join("") || "لم تحفظ أي علامة بعد.")
       );
@@ -518,11 +530,33 @@ function page() {
   }
 }
 function render() {
+  compassSession++;
   observer?.disconnect();
   clearTimeout(watch);
   for (const type of ["deviceorientationabsolute", "deviceorientation"])
     window.removeEventListener(type, heading);
   [route, arg, part] = (location.hash.slice(1) || "home").split("/");
+  // A malformed or stale deep link must not overwrite the saved reading position.
+  if (!Object.hasOwn(pages, route)) route = "home";
+  if (route === "read" && chapters.length) {
+    const index = location.hash.split("/")[3],
+      ref = arg + ":" + part,
+      id = globalId(ref);
+    const r = index ? currentPortion(activePlan(), index) : null;
+    if (!id || (index && (!r || id < r.lo || id > r.hi))) {
+      route = index ? "plan" : "quran";
+      arg = part = undefined;
+      history.replaceState(null, "", "#" + route);
+    }
+  }
+  if (
+    route === "prayer" &&
+    arg &&
+    (!/^\d{4}-\d\d-\d\d$/.test(arg) ||
+      !Number.isFinite(Date.parse(arg)) ||
+      shift(arg, 0) !== arg)
+  )
+    arg = undefined;
   next = upcoming();
   if (["home", "prayer", "calendar"].includes(route)) syncMinistry();
   const title =
@@ -671,7 +705,7 @@ main.onclick = (e) => {
       compass();
       break;
     case "mark": {
-      const a = get(editionKey("marks"), []),
+      const a = bookmarks(),
         on = !a.includes(v);
       if (
         save(editionKey("marks"), on ? [...a, v] : a.filter((x) => x !== v))
@@ -873,8 +907,11 @@ main.onsubmit = async (e) => {
       zone: v.zone,
       offsets: Object.fromEntries(Object.keys(prayers).map((k) => [k, +v[k]])),
     };
+    if (!save("geo", cfg)) {
+      cfg = get("geo", defaultGeo);
+      return;
+    }
     if (ministryId()) preferMinistry(f.elements.preferMinistry.checked);
-    save("geo", cfg);
     day = month = shown = date();
     location.hash = "prayer";
   }
@@ -886,7 +923,7 @@ main.onsubmit = async (e) => {
         return toast("تخزين الصوت غير متاح");
       }
     } else stopCall();
-    save("alerts", v);
+    if (!save("alerts", v)) return;
     toast("تم حفظ التذكيرات أثناء تشغيل التطبيق");
     if (window.Notification && Object.values(v).some(Boolean)) {
       try {
@@ -939,7 +976,15 @@ async function json(path) {
 async function start() {
   theme();
   const release = await json("review.json");
-  if (review || (release.reviewer && release.date && release.sha256)) {
+  if (
+    review ||
+    (typeof release.reviewer === "string" &&
+      release.reviewer.trim() &&
+      /^\d{4}-\d\d-\d\d$/.test(release.date) &&
+      Number.isFinite(Date.parse(release.date)) &&
+      shift(release.date, 0) === release.date &&
+      release.sha256)
+  ) {
     const datasets = await Promise.all(
       ["quran", "hisn", "index", "warsh", "divisions"].map(async (k) => {
         const res = await fetch("data/" + k + ".json"),

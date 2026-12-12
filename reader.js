@@ -12,7 +12,8 @@ const groupNames = {
 };
 const division = (k, id) =>
   divisions[edition][k].findLastIndex((x) => x <= id) + 1;
-const globalId = (r) => all.indexOf(r) + 1;
+let verseIds = new Map();
+const globalId = (r) => verseIds.get(r) || 0;
 function pageStart(p) {
   const d = divisions[edition];
   return d.page[p - 1] - (d.split[p] ? 1 : 0);
@@ -168,7 +169,7 @@ function pageReader() {
   pageNumber = p;
   const first = Math.max(low, pageStart(p)),
     last = Math.min(high, (d.page[p] || all.length + 1) - 1);
-  const marks = get(editionKey("marks"), []);
+  const marks = bookmarks();
   let body = "";
   for (let i = first; i <= last; i++) {
     const r = all[i - 1],

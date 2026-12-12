@@ -2,6 +2,7 @@
 import sys, io, wave
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from browser_utils import until
 
 fixture=(Path(sys.argv[1])/'tests/fixtures/habous_58_2026-10-03.html').read_text()
 with sync_playwright() as pw:
@@ -17,7 +18,7 @@ with sync_playwright() as pw:
     t.screenshot(path='_review/prayer.png')
     t.click('article a[href="#location"]')
     t.click('[data-do=gps]')
-    t.wait_for_function("$('#geo').dataset.near==='برشيد'")
+    until(t,"$('#geo').dataset.near==='برشيد'")
     assert t.input_value('[name=zone]')=='Africa/Casablanca'
     t.select_option('#cities','الدار البيضاء')
     t.click('#geo button')
@@ -25,7 +26,7 @@ with sync_playwright() as pw:
     t.route('https://www.habous.gov.ma/**',lambda r:r.abort())
     t.click('.prayerSource summary')
     t.check('#habous')
-    t.wait_for_function('!checking')
+    until(t,'!checking')
     assert 'تقديرية' in t.inner_text('.prayerSource')
     print(t.evaluate('''html=>{
      const d='2026-10-03',table=readTable(html,cfg.city,d)
@@ -45,13 +46,13 @@ with sync_playwright() as pw:
         w.setparams((1,2,8000,8000,'NONE','NONE'))
         w.writeframes(bytes(32000))
     t.set_input_files('#callFile',{'name':'silence.wav','mimeType':'audio/wav','buffer':audio.getvalue()})
-    t.wait_for_function("async()=>!!(await recording())")
+    until(t,"async()=>!!(await recording())")
     t.click('[data-do=playCall]')
     t.click('#silence')
     t.evaluate("save('alerts',{audio:'on'});remind(times()[0].t)")
     t.wait_for_selector('#silence')
     t.click('[data-do=removeCall]')
-    t.wait_for_function("async()=>!(await recording())")
+    until(t,"async()=>!(await recording())")
     t.context.set_offline(True)
     t.goto('http://127.0.0.1:8772/?review#prayer/2026-10-03')
     t.reload()

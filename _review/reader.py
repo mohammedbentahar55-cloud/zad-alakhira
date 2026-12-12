@@ -1,5 +1,6 @@
 """Run after serving the repository on port 8772. No state is written to the repo."""
 from playwright.sync_api import sync_playwright
+from browser_utils import until
 import os
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
@@ -52,7 +53,7 @@ with sync_playwright() as pw:
         t.click('#focusRead')
         t.wait_for_timeout(300)
         t.select_option('#folioJump',index=85)
-        t.wait_for_function('pageNumber===86')
+        until(t,'pageNumber===86')
         t.wait_for_timeout(300)
         assert t.evaluate("get(editionKey('lastPage'))===86")
         t.click('.readingBar a')

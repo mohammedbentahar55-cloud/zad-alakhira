@@ -69,14 +69,36 @@ const signs = [
   "sunset",
   "moon-star",
 ];
-let cfg = get("geo", {
+const defaultGeo = {
   city: "الرباط",
   lat: 34.02,
   lon: -6.84,
   zone: morocco,
   method: "MA",
   offsets: {},
-});
+};
+let cfg = get("geo", defaultGeo);
+try {
+  if (
+    !cfg ||
+    typeof cfg.city !== "string" ||
+    !Number.isFinite(cfg.lat) ||
+    Math.abs(cfg.lat) > 90 ||
+    !Number.isFinite(cfg.lon) ||
+    Math.abs(cfg.lon) > 180 ||
+    typeof cfg.zone !== "string" ||
+    !Object.hasOwn(methods, cfg.method) ||
+    !cfg.offsets ||
+    !Object.entries(cfg.offsets).every(
+      ([k, v]) =>
+        Object.hasOwn(prayers, k) && Number.isInteger(v) && Math.abs(v) <= 60,
+    )
+  )
+    throw Error();
+  new Intl.DateTimeFormat("ar", { timeZone: cfg.zone });
+} catch {
+  cfg = defaultGeo;
+}
 const coords = () => new adhan.Coordinates(cfg.lat, cfg.lon);
 // IANA tzdb 2026e, africa. UTC instants, including the repeated local hour.
 // Older ICU builds predict additional Ramadan changes after September 2026.
@@ -108,20 +130,31 @@ function timeZoneAtMorocco(d) {
 }
 const zoneLabel = (zone = cfg.zone) =>
   zone === morocco ? "توقيت المغرب" : zone;
-const date = (d = new Date()) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: timeZoneAt(d) }).format(d);
+// Reuse Intl formatters across the one-second clock and calendar cells.
+const formatters = new Map();
+function formatter(d, kind) {
+  const timeZone = timeZoneAt(d),
+    key = kind + timeZone;
+  if (!formatters.has(key))
+    formatters.set(
+      key,
+      kind === "date"
+        ? new Intl.DateTimeFormat("sv-SE", { timeZone })
+        : new Intl.DateTimeFormat("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: kind === "seconds" ? "2-digit" : undefined,
+            hourCycle: "h23",
+            timeZone,
+          }),
+    );
+  return formatters.get(key);
+}
+const date = (d = new Date()) => formatter(d, "date").format(d);
 const shift = (s, n) =>
   new Date(Date.parse(s) + 86400000 * n).toISOString().slice(0, 10);
 const clock = (d, seconds = false) =>
-  isFinite(+d)
-    ? new Intl.DateTimeFormat("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: seconds ? "2-digit" : undefined,
-        hourCycle: "h23",
-        timeZone: timeZoneAt(d),
-      }).format(d)
-    : "—";
+  isFinite(+d) ? formatter(d, seconds ? "seconds" : "minutes").format(d) : "—";
 function nearestCity(lat, lon) {
   const distance = ([x, y]) =>
     Math.hypot(x - lat, (y - lon) * Math.cos((lat * Math.PI) / 180)) * 111;
@@ -195,7 +228,11 @@ function remind(now = new Date()) {
   if (sound) playCall();
   const title = "تذكير • " + list.join("، ");
   toast(title);
-  if (window.Notification?.permission === "granted")
+  if (
+    "Notification" in window &&
+    navigator.serviceWorker &&
+    window.Notification?.permission === "granted"
+  )
     navigator.serviceWorker?.ready
       .then((r) =>
         r.showNotification(title, { icon: "assets/192.png", tag: id }),

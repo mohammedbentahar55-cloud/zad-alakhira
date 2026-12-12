@@ -19,6 +19,7 @@ function switchEdition(value) {
   all = chapters.flatMap((c, i) =>
     c.verses.map((_, j) => i + 1 + ":" + (j + 1)),
   );
+  verseIds = new Map(all.map((ref, index) => [ref, index + 1]));
 }
 function editions() {
   return (

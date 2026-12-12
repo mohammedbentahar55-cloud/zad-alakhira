@@ -1,5 +1,6 @@
 """Exercise the review build on port 8772, including stale GPS callbacks."""
 from playwright.sync_api import sync_playwright
+from browser_utils import until
 import os
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -31,7 +32,7 @@ with sync_playwright() as pw:
     t.click('.continue a')
     t.wait_for_selector('.ayah')
     t.select_option('#jump','4')
-    t.wait_for_function("position()==='1:4'")
+    until(t,"position()==='1:4'")
     t.click('.brand')
     t.click('.planLink')
     t.click('#planner .primary')
@@ -42,7 +43,7 @@ with sync_playwright() as pw:
     assert '٣٪' in t.inner_text('.miniRing')
     assert 'متابعة القراءة' in t.inner_text('.continue')
     t.click('.continue a')
-    t.wait_for_function("route==='read' && part==='4'")
+    until(t,"route==='read' && part==='4'")
     t.click('.brand')
     t.wait_for_selector('.hero')
     t.evaluate('document.fonts.ready')

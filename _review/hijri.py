@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
+from browser_utils import until
 html=(Path(sys.argv[1])/'tests/fixtures/habous_58_2026-10-03.html').read_text()
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -17,7 +18,7 @@ with sync_playwright() as pw:
     t.route('https://www.habous.gov.ma/**',serve)
     t.goto('http://127.0.0.1:8772/?review')
     t.click('dialog [data-do=skip]')
-    t.wait_for_function('confirmedMonths.length===1')
+    until(t,'confirmedMonths.length===1')
     assert requests==['https://www.habous.gov.ma/prieres/horaire_hijri_2.php?ville=58']
     assert not t.evaluate("get('habous',false)")
     t.evaluate('navigator.serviceWorker.ready.then(()=>true)')
@@ -25,7 +26,7 @@ with sync_playwright() as pw:
     t.reload()
     for r in ['home','prayer','calendar']:
         t.evaluate('r=>location.hash=r',r)
-        t.wait_for_function('r=>route===r',arg=r)
+        until(t,'r=>route===r',arg=r)
         assert 'السبت، ٢١ ربيع الآخر ١٤٤٨ هـ' in t.inner_text('.lunarDate')
         assert 'حسب جدول وزارة' in t.inner_text('.lunarDate')
     assert t.locator('.maDay').count()==29
@@ -45,7 +46,7 @@ with sync_playwright() as pw:
     for mo,day,title in [(8,1,'بداية رمضان'),(9,1,'عيد الفطر'),(11,10,'عيد الأضحى'),(0,1,'رأس السنة الهجرية')]:
         s=t.evaluate('([m,d])=>isoDay(monthStart(1447*12+m)+d-1)',[mo,day])
         t.evaluate('s=>location.hash="prayer/"+s',s)
-        t.wait_for_function('s=>arg===s',arg=s)
+        until(t,'s=>arg===s',arg=s)
         assert title in t.inner_text('.lunarDate')
         assert 'تاريخ هجري تقديري' in t.inner_text('.lunarDate')
         t.evaluate('s=>{month=s;location.hash="calendar"}',s)
