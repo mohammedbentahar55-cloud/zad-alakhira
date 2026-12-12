@@ -1,11 +1,12 @@
 const prefix = "zad:" + self.registration.scope + ":";
-const name = prefix + "9.0.1";
+const name = prefix + "10.0.1";
 const files = [
   "./",
   "index.html",
   "zad.css",
   "zad.js",
   "time.js",
+  "hijri.js",
   "welcome.js",
   "reader.js",
   "khatmah.js",

@@ -11,7 +11,7 @@ html=re.sub(r'<link [^>]+>', '', html)
 html=html[:html.index('<script src=')]
 css=re.sub(r'url\((assets/[^)]+)\)',lambda m:'url('+uri(m[1].split('#')[0],'font/woff2' if m[1].endswith('woff2') else 'image/svg+xml')+('#'+m[1].split('#')[1] if '#' in m[1] else '')+')',read('zad.css'))
 html=html.replace('<header>', '<style>'+css+'</style>'+read('assets/icons.svg').replace('<svg ','<svg style="display:none" ',1)+'<header>')
-scripts=[read(s).replace('location.protocol === "file:"',"true") for s in ['assets/adhan.js','time.js','welcome.js','reader.js','khatmah.js']]
+scripts=[read(s).replace('location.protocol === "file:"',"true") for s in ['assets/adhan.js','time.js','hijri.js','welcome.js','reader.js','khatmah.js']]
 js=read('zad.js')
 begin=js.index('const review =')
 end=js.index('    hafs = datasets')

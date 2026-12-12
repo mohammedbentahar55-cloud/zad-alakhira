@@ -122,7 +122,7 @@ function home() {
   const today = date(),
     plan = activePlan(),
     saved = get(editionKey("position"), null);
-  const local = ministryDates()[today];
+
   sceneEvents = times(today);
   const pending = plan ? schedule(plan, today) : null;
   const percent = plan
@@ -134,7 +134,7 @@ function home() {
   const start = chapters.length ? (saved ? resume() : address("1:1")) : "quran";
   return `<section class="hero" data-scene="${sceneAt(new Date(), sceneEvents)}">
  <div class="landscape" aria-hidden="true"></div>
- ${row(link("location", esc(cfg.city), "map-pin", "city") + link("calendar", local ? "جدول الوزارة • " + esc(local.hijri) : "أم القرى • " + hijri(today), null, "homeDate"))}
+ ${row(link("location", esc(cfg.city), "map-pin", "city") + link("calendar", dateBadge(today, true), null, "homeDate"))}
  <div class="timeLine">${liveTime()}<small>${next?.official ? "جدول الوزارة" : "تقديري"}</small></div>
  <h1>${next ? prayers[next.k] + (date(next.t) !== today ? " غدًا" : "") + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
  ${next ? '<div class="remaining">متبقّي <bdi id="left">' + duration(next.t - Date.now()) + "</bdi></div>" : ""}
@@ -207,7 +207,7 @@ function sourcePanel(s) {
   const id = ministryId(),
     record = ministryDay(s);
   return `<section class="prayerSource"><strong>${record ? "جدول وزارة الأوقاف • نسخة محلية" : "مواقيت تقديرية • " + esc(methods[cfg.method])}</strong>
- <small>${ministryDates()[s] ? esc(ministryDates()[s].hijri) + " • جدول الوزارة" : hijri(s) + " • أم القرى، قد يختلف عن الرؤية المحلية"}</small>
+
  ${
    cfg.zone === morocco
      ? `<a class="source" target="_blank" rel="noreferrer" href="${ministryUrl(id)}">المرجع الرسمي • وزارة الأوقاف ${id ? " • " + esc(cfg.city) : ""} ↗</a>
@@ -315,45 +315,6 @@ async function compass() {
     toast("البوصلة غير متاحة أو لم يُمنح الإذن");
   }
 }
-function calendar() {
-  const m = (s) => hijri(s, { month: "long", year: "numeric" });
-  const local = ministryDates();
-  let start = month;
-  for (let i = 0; i < 31 && m(shift(start, -1)) === m(month); i++)
-    start = shift(start, -1);
-  let end = start,
-    cells = "<div></div>".repeat(new Date(start).getUTCDay());
-  for (let i = 0; i < 31 && m(end) === m(start); i++) {
-    cells += `<a href="#prayer/${end}" class="${end === date() ? "highlight" : ""}" title="${hijri(end)}">${hijri(end, { day: "numeric" })}${local[end] ? `<small class="maDay" aria-label="يوم الشهر حسب الوزارة">${esc(local[end].hijri.split(" ")[0])}</small>` : ""}<small>${end.slice(5).replace("-", "/")}</small></a>`;
-    end = shift(end, 1);
-  }
-  return (
-    row(
-      btn("month:" + shift(start, -1), "السابق", "chevron-right") +
-        btn("month:" + date(), "اليوم", "calendar-days") +
-        btn("month:" + end, "التالي", "chevron-left"),
-    ) +
-    (local[date()]
-      ? `<p class="prayerSource">اليوم حسب جدول الوزارة • ${esc(local[date()].hijri)}</p>`
-      : cfg.zone === morocco
-        ? `<p class="prayerSource">التاريخ المعروض تقديري. لا يتوفر جدول مغربي مطابق لليوم.</p>`
-        : "") +
-    (cfg.zone === morocco
-      ? `<a class="source" href="${ministryUrl(ministryId())}" target="_blank" rel="noreferrer">راجع جدول وزارة الأوقاف ↗</a>`
-      : "") +
-    (cells.includes("maDay")
-      ? "<p>الرقم الإضافي المحاط بإطار هو اليوم الهجري حسب جدول وزارة الأوقاف المغربية. اختر التاريخ لعرض اسم الشهر والمصدر.</p>"
-      : "") +
-    "<h2>أم القرى • " +
-    m(start) +
-    '</h2><div class="monthgrid">' +
-    ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"]
-      .map((t) => "<strong>" + t + "</strong>")
-      .join("") +
-    cells +
-    "</div><p>التقويم حسب أم القرى في المتصفح، ويتغير عند منتصف الليل. قد يختلف عن الرؤية الشرعية والإعلان الرسمي في بلدك. اختر يومًا لعرض مواقيت الصلاة.</p>"
-  );
-}
 function alerts() {
   const a = get("alerts", {});
   return `<form id="alerts"><label class="item"><input type="checkbox" name="prayer" ${a.prayer ? "checked" : ""}>الصّلوات الخمس</label>
@@ -425,7 +386,7 @@ function page() {
       return (
         place() +
         prayerHero() +
-        `<label>جدول الصلاة<input id="when" type="date" value="${s}"></label>` +
+        `<label>جدول الصلاة<input id="when" type="date" value="${s}"></label><div class="hijriSlot">${dateBadge(s, true)}</div>` +
         strip(s) +
         sourcePanel(s) +
         row(
@@ -939,6 +900,7 @@ main.onsubmit = async (e) => {
 };
 function tick() {
   if (shown !== date()) {
+    syncCalendar(true);
     if (day === shown) day = date();
     if (month === shown) month = date();
     shown = date();
@@ -997,16 +959,23 @@ async function start() {
     hisn = datasets[1];
     guide = datasets[2];
   }
+  migrateCalendar();
   switchEdition(edition);
   window.onhashchange = render;
   render();
   welcome();
-  window.addEventListener("online", () => syncMinistry(true));
+  syncCalendar();
+  setInterval(() => syncCalendar(), 15 * 60000);
+  window.addEventListener("online", () => {
+    syncMinistry(true);
+    syncCalendar(true);
+  });
   setInterval(tick, 1000);
   setInterval(remind, 15000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       tick();
+      syncCalendar();
       remind();
     }
   });

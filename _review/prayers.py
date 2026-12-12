@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     print(t.evaluate('''html=>{
      const d='2026-10-03',table=readTable(html,cfg.city,d)
      if(!table||readTable(html,'سطات',d)||readTable(html,cfg.city,'2026-12-12'))throw Error('validation')
-     save('table58',table)
+     save('table58',table);acceptCalendar(table,cfg.city)
      const dates=Object.keys(table).filter(s=>ministryDay(s))
      if(dates.length!==22||table['2026-10-12']||times(d).some(x=>!x.official)||!ministryDay(d).hijri.startsWith('21 '))throw Error('archive')
      cfg.offsets.fajr=5
@@ -59,10 +59,10 @@ with sync_playwright() as pw:
     assert 'جدول وزارة' in t.inner_text('.prayerSource')
     t.evaluate("month='2026-10-03';location.hash='calendar'")
     t.wait_for_selector('.monthgrid')
-    assert t.inner_text('a[href="#prayer/2026-10-03"] .maDay')=='21'
+    assert t.inner_text('a[href="#prayer/2026-10-03"] .maDay')=='٢١'
     assert not t.locator('a[href="#prayer/2026-10-12"] .maDay').count()
     t.click('a[href="#prayer/2026-10-03"]')
     t.wait_for_selector('.prayerSource')
-    assert '21 ربيع الآخر' in t.inner_text('.prayerSource')
+    assert '٢١ ربيع الآخر' in t.inner_text('.hijriSlot')
     assert not errors,errors
     print('Offline timetable, audio, location, fallback passed')

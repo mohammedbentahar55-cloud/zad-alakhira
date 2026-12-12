@@ -51,7 +51,7 @@ const methods = {
   MuslimWorldLeague: "رابطة العالم الإسلامي",
   Egyptian: "الهيئة المصرية",
   Karachi: "كراتشي",
-  UmmAlQura: "أم القرى",
+  UmmAlQura: "مكة المكرمة • العشاء بعد ٩٠ دقيقة",
 };
 const prayers = {
   fajr: "الفجر",
@@ -100,7 +100,10 @@ const maTransitions = [
 ].map((s) => Date.parse(s + "T02:00:00Z"));
 maTransitions.push(Date.parse("2026-09-20T01:00:00Z"));
 function timeZoneAt(d) {
-  if (cfg.zone !== morocco || +d < Date.UTC(2019, 0, 1)) return cfg.zone;
+  return cfg.zone === morocco ? timeZoneAtMorocco(d) : cfg.zone;
+}
+function timeZoneAtMorocco(d) {
+  if (+d < Date.UTC(2019, 0, 1)) return morocco;
   return maTransitions.filter((t) => +d >= t).length % 2 ? "UTC" : "Etc/GMT-1";
 }
 const zoneLabel = (zone = cfg.zone) =>
@@ -125,15 +128,6 @@ function nearestCity(lat, lon) {
   return Object.keys(cities)
     .filter((c) => distance(cities[c]) < 20)
     .sort((a, b) => distance(cities[a]) - distance(cities[b]))[0];
-}
-function hijri(
-  s,
-  options = { day: "numeric", month: "long", year: "numeric" },
-) {
-  return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
-    ...options,
-    timeZone: "UTC",
-  }).format(new Date(s));
 }
 function calculated(s = date()) {
   const p = ["MA", "MAAdjusted"].includes(cfg.method)
@@ -245,17 +239,14 @@ function readTable(html, city, day) {
     doc.querySelectorAll(".priere-section-month p"),
     (el) => el.textContent.trim(),
   );
-  if (
-    !/^[\u0600-\u06FF ]+ 14\d\d$/.test(lunar) ||
-    !solar?.endsWith(day.slice(0, 4))
-  )
+  if (!/^[\u0600-\u06FF ]+ 14\d\d$/.test(lunar) || !solar?.match(/\d{4}$/))
     return null;
   const months =
     "يناير فبراير مارس أبريل ماي يونيو يوليوز غشت شتنبر أكتوبر نونبر دجنبر".split(
       " ",
     );
   const names = solar
-    .slice(0, -4)
+    .replace(/\d{4}/g, "")
     .trim()
     .split(/\s*\/\s*/);
   const rows = Array.from(doc.querySelectorAll("#horaire tr"), (r) =>
@@ -268,8 +259,15 @@ function readTable(html, city, day) {
     ![29, 30].includes(rows.length)
   )
     return null;
+  const firstMonth = months.indexOf(names[0]) + 1;
+  if (!firstMonth || names.some((n) => !months.includes(n))) return null;
+  const startYear =
+    Number(day.slice(0, 4)) -
+    (firstMonth === 12 && day.slice(5, 7) === "01" ? 1 : 0);
+  if (!solar.includes(String(startYear)) && !solar.includes(day.slice(0, 4)))
+    return null;
   const first =
-    day.slice(0, 4) +
+    startYear +
     "-" +
     String(months.indexOf(names[0]) + 1).padStart(2, "0") +
     "-" +
@@ -374,7 +372,10 @@ async function syncMinistry(force = false) {
     if (!response.ok) throw Error();
     const table = readTable(await response.text(), city, today);
     if (!table) throw Error();
-    if (get("habous", false)) save("table" + id, table);
+    if (get("habous", false)) {
+      save("table" + id, table);
+      acceptCalendar(table, city);
+    }
   } catch {
     if (force) toast("تعذّر جلب جدول مطابق. راجع رابط الوزارة.");
   } finally {
