@@ -1,16 +1,17 @@
 const hashes = {
-  "index.html": "c6b269e6249ad434e531bd75196e9c9e133d183dc5e38b79757f526b44f41861",
+  "apple-touch-icon.png": "3662f39d730e19791235664aa4ee71e7d7a22519f0437aa3c72ce7ac49126114",
+  "index.html": "987866330e1f7a91848b61ebe846f5a451f8d2e8e270ccc69b9c382527fa7d58",
   "manifest.json": "f76eb7e9575268ea36a600f6234009f0f41ce0993cc56f1dd3bb0aa4e533f08f",
   "review.json": "9c9254a98e13dcc9e5333e1cccba1ea14d0b55570dba991ad6dca3cb7aa54c3c",
   "PRAYERS.md": "4f9559a709d36a093fd990079dbe5887b4b5064b936c045df00d2e0049a91121",
   "SOURCES.md": "420258117840b813b9fdade36433ec2f8f5254932d2248274f13406b3d69fef1",
   "zad.css": "df892b5815fc3412a157cd7813eb4c68a956cf491a5017f0f314b43380acbc2b",
   "time.js": "1d774051fe766affeb46b82bc992e48d708b345797e476066de47c2ad1e18885",
-  "welcome.js": "89cae7c3e082bdbd45820d0ca50e910b2925b57ee3a4505df8b354b6e3687cbb",
+  "welcome.js": "57d1df923791425955683fd89a4833c7b4cec17701d06311fdf48f371b3890ba",
   "hijri.js": "50d29ac5b62ed94f71714d4ec3512b894805fb3ec95a5386f4b50e738e2a3169",
   "reader.js": "b2931bb304a9d8dcab399c78acb65a65cf8f4d02aedb377852c26a313d02ce44",
   "khatmah.js": "a83d9635a87403fd94dc5fcde806d346dd01b6296f58cdc2a4268af29fdceb8a",
-  "zad.js": "d860e7823bd2745fc6933f3dff3ab45a7279d2ec5dceb8d2b7483818fb5752ad",
+  "zad.js": "433dc7de7527828b344c424207ef87ecbaae37feee739b63f2e1e016e0bf7c1b",
   "assets/192.png": "fb7f0fc3aa216dcf843d8f2b95b52bc1bb31ab92e9ecdf3ddfe610fc1905bd3f",
   "assets/512.png": "7015d45b5da6fe45a6ff955ad5ad2d7b61ae1a31077ef07bfc1a1be141cd0c78",
   "assets/logo.webp": "8273248b0aec23afdd87c3af6bbe970cb7959ea60272925cba6a448c2175cf44",
@@ -40,28 +41,69 @@ async function digest(bytes) {
   return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,"0")).join("");
 }
 const version = digest(new TextEncoder().encode(JSON.stringify(hashes)))
-  .then(hash => prefix + "12:" + hash);
+  .then(hash => prefix + "13:" + hash);
 
-async function verify(repair) {
-  const cache = await caches.open(await version);
-  // Bound simultaneous requests on mobile. Never cache a gateway sign-in page.
-  for (let i = 0; i < files.length; i += 4) {
-    await Promise.all(files.slice(i,i+4).map(async path => {
-      const request = new Request(new URL(path,self.registration.scope), {
-        cache: "no-store", credentials: "same-origin", redirect: "error"
-      });
-      const cached = await cache.match(request, {ignoreVary:true});
-      if (cached && await digest(await cached.arrayBuffer()) === hashes[path]) return;
-      if (!repair) throw Error(path);
-      const response = await fetch(request);
-      if (response.status !== 200 ||
-          await digest(await response.clone().arrayBuffer()) !== hashes[path])
-        throw Error("Offline asset failed verification: " + path);
-      await cache.put(request,response);
-    }));
+async function send(data) {
+  const windows = await self.clients.matchAll({type:"window",includeUncontrolled:true});
+  for (const client of windows)
+    if (client.url.startsWith(self.registration.scope))
+      client.postMessage({offline13:data});
+}
+async function ensure(cache,path,repair,report) {
+  const url = new URL(path,self.registration.scope).href;
+  const cached = await cache.match(url,{ignoreVary:true});
+  if (cached && await digest(await cached.arrayBuffer()) === hashes[path]) return;
+  if (!repair) throw Error("ملف مفقود أو غير مطابق");
+  // Some static hosts redirect index.html to the directory. Request it directly.
+  const source = path === "index.html" ? self.registration.scope : url;
+  for (let n=0; n<3; n++) {
+    const abort = new AbortController();
+    const timeout = setTimeout(()=>abort.abort(),20000);
+    try {
+      const response = await fetch(source,{credentials:"same-origin",cache:"no-store",
+        redirect:"manual",signal:abort.signal});
+      if (response.type === "opaqueredirect") throw Error("تحويل إلى صفحة أخرى • تحقّق من تسجيل الدخول");
+      if (response.status !== 200) throw Error("HTTP "+response.status);
+      // Consume one stream only. Avoid leaving a cloned response queued in WebKit.
+      const bytes = await response.arrayBuffer();
+      if (await digest(bytes) !== hashes[path]) throw Error("عدم تطابق SHA-256");
+      const headers = new Headers();
+      for (const h of ["content-type","content-security-policy","x-content-type-options"])
+        if (response.headers.has(h)) headers.set(h,response.headers.get(h));
+      await cache.put(url,new Response(bytes,{headers}));
+      const stored = await cache.match(url);
+      if (!stored || await digest(await stored.arrayBuffer()) !== hashes[path])
+        throw Error("تعذّرت قراءة الملف بعد الحفظ");
+      return;
+    } catch(err) {
+      if (n===2 || ["QuotaExceededError","SecurityError"].includes(err.name) ||
+          /HTTP 40|تحويل/.test(err.message)) throw err;
+      await report({retry:n+1,path});
+      await new Promise(resolve=>setTimeout(resolve,700*(n+1)));
+    } finally {clearTimeout(timeout);}
   }
 }
-self.oninstall = e => e.waitUntil(verify(true));
+async function verify(repair,report) {
+  let done=0, current="Cache Storage";
+  const update = extra=>report({done,total:files.length,path:current,...extra});
+  try {
+    const cache=await caches.open(await version);
+    for (const path of files) {
+      current=path;
+      await update({});
+      await ensure(cache,path,repair,update);
+      done++;
+    }
+    await update({});
+  } catch(err) {
+    await update({failure:err.name+" • "+err.message});
+    throw err;
+  }
+}
+self.oninstall = e => e.waitUntil((async()=>{
+  await verify(true,data=>send(data).catch(()=>{}));
+  await self.skipWaiting();
+})());
 self.onactivate = e => e.waitUntil((async () => {
   const current = await version;
   for (const key of await caches.keys())
@@ -84,9 +126,8 @@ self.onfetch = e => {
   })());
 };
 self.onmessage = e => {
-  if (!["offline-check","offline-repair"].includes(e.data) || !e.ports[0]) return;
-  e.waitUntil(verify(e.data === "offline-repair").then(
-    () => e.ports[0].postMessage(true),
-    err => { console.warn("Offline check",err); e.ports[0].postMessage(false); }
-  ));
+  const port=e.ports[0];
+  if (!["offline-check","offline-repair"].includes(e.data) || !port) return;
+  e.waitUntil(verify(e.data==="offline-repair",data=>port.postMessage(data)).then(
+    ()=>port.postMessage(true),()=>port.postMessage(false)));
 };

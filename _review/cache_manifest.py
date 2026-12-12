@@ -6,7 +6,7 @@ def refresh(root,check=False):
     text=worker.read_text()
     marker='// End offline manifest'
     _,tail=text.split(marker,1)
-    files=['index.html','manifest.json','review.json','PRAYERS.md','SOURCES.md',
+    files=['apple-touch-icon.png','index.html','manifest.json','review.json','PRAYERS.md','SOURCES.md',
            'zad.css','time.js','welcome.js','hijri.js','reader.js','khatmah.js','zad.js']
     files+=['assets/'+x for x in ('192.png','512.png','logo.webp','dawn.svg','icons.svg',
           'adhan.js','adhan.txt','amiri.txt','tajawal.txt','quran-meta.txt','lucide.txt',

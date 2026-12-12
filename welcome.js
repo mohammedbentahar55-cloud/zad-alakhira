@@ -41,80 +41,143 @@ function installation() {
  <h2>آيفون • سفاري</h2><ol><li>افتح الموقع في سفاري ثم اضغط على زر المشاركة (المربع وسهم لأعلى).</li><li>مرّر في القائمة واختر «إضافة إلى الشاشة الرئيسية». إن لم تجدها، جرّب «تعديل الإجراءات».</li><li>فعّل «فتح كتطبيق ويب» إذا ظهر، ثم اضغط «إضافة» وافتح أيقونة زادنا.</li></ol>
  <h2>أندرويد • كروم</h2><ol><li>افتح الموقع في كروم واضغط على قائمة النقاط الثلاث.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، ثم «تثبيت» إن ظهر الخيار.</li><li>أكّد التثبيت وافتح التطبيق من الأيقونة. قد يعرض المتصفح اختصارًا فقط.</li></ol>
  <h2>القراءة بلا إنترنت</h2><p>افتح التطبيق من أيقونته بعد التثبيت وتحقّق من التخزين هنا داخل التطبيق نفسه. اترك التطبيق مفتوحًا حتى يكتمل التنزيل الأول، ثم أعد فتحه وجرّب وضع الطيران. قد يزيل النظام الملفات عند نقص المساحة. لا يضمن التثبيت عمل التنبيهات عند إغلاق التطبيق.</p>
- <p role="status" id="offline">جارٍ التحقق من التخزين…</p>${btn("checkOffline", "فحص التخزين", "rotate-ccw")}</div>`;
+ <progress id="offlineProgress" aria-label="تقدّم تنزيل الملفات" hidden style="width:100%;accent-color:#79A92C"></progress><small id="offlineDetails" dir="auto" style="display:block;overflow-wrap:anywhere"></small><p role="status" id="offline">جارٍ التحقق من التخزين…</p>${btn("checkOffline", "فحص التخزين", "rotate-ccw")}</div>`;
 }
-let offlineAttempt;
+let offlineAttempt, offlineInfo, recovering=false;
+function showStorage(info) {
+  offlineInfo=info;
+  const bar=$("#offlineProgress"), details=$("#offlineDetails");
+  if (!bar || !details) return;
+  bar.hidden=false;
+  if (info.total) {
+    bar.max=info.total;
+    bar.value=info.done;
+  } else bar.removeAttribute("value");
+  const count=info.total ? Math.round(100*info.done/info.total)+"% • "+info.done+"/"+info.total : "";
+  details.textContent=[count,info.path,info.retry && "إعادة المحاولة "+info.retry,info.failure].filter(Boolean).join(" • ");
+}
+function storageError(err) {
+  return [err.name,err.message].filter(Boolean).join(" • ").slice(0,300);
+}
 async function connectOffline() {
-  if (!window.isSecureContext) throw Error("https");
-  if (!navigator.serviceWorker || !window.caches) throw Error("unsupported");
-  await caches.keys();
-  const sw = navigator.serviceWorker;
-  const scope = new URL("./",location.href).href;
-  let reg = await sw.getRegistration(scope);
-  if (!reg || reg.scope !== scope || !reg.active)
-    reg = await sw.register("./sw.js", {updateViaCache:"none"});
-  if (!reg.active && reg.installing) {
-    const worker = reg.installing;
-    await new Promise((resolve,reject) => {
+  let stage="HTTPS";
+  try {
+    if (!window.isSecureContext) throw Error("يلزم رابط آمن عبر HTTPS");
+    stage="Cache Storage";
+    if (!window.caches) throw Error("التخزين غير متاح في هذا المتصفح");
+    const scope=new URL("./",location.href).href;
+    const probe="zad-probe:"+scope;
+    const cache=await caches.open(probe);
+    await cache.put(scope,new Response("ok"));
+    if (await (await cache.match(scope))?.text()!=="ok") throw Error("تعذّرت قراءة التخزين");
+    await cache.delete(scope);
+    stage="sw.js";
+    const sw=navigator.serviceWorker;
+    if (!sw) throw Error("خدمة العمل بلا اتصال غير متاحة");
+    let reg=await sw.getRegistration(scope);
+    if (!reg || reg.scope!==scope || !reg.active)
+      reg=await sw.register("./sw.js",{scope,updateViaCache:"none"});
+    stage="تفعيل الخدمة";
+    const worker=reg.installing || reg.waiting || reg.active;
+    if (!worker) throw Error("التنزيل متوقف");
+    if (worker.state!=="activated") await new Promise((resolve,reject)=>{
       function change() {
-        if (worker.state === "redundant") reject(Error("download"));
-        else if (worker.state !== "activated") return;
+        if (worker.state==="redundant") reject(Error("توقّف تثبيت الخدمة"));
+        else if (worker.state!=="activated") return;
         else resolve();
         worker.removeEventListener("statechange",change);
       }
       worker.addEventListener("statechange",change);
       change();
     });
+    return worker;
+  } catch(err) {
+    let failure=storageError(err);
+    if (stage==="sw.js" && navigator.onLine) {
+      try {
+        const res=await fetch("./sw.js",{cache:"no-store"});
+        failure+=" • HTTP "+res.status+" • "+(res.headers.get("content-type")||"");
+      } catch {failure+=" • تعذّر الوصول إلى الملف";}
+    }
+    if (stage!=="تفعيل الخدمة" || !offlineInfo?.failure) showStorage({path:stage,failure});
+    throw err;
   }
-  if (!reg.active) throw Error("download");
-  return reg.active;
 }
 function prepareOffline() {
-  if (!offlineAttempt) {
-    offlineAttempt = connectOffline().catch(error => {
-      offlineAttempt = null;
-      console.warn("Offline setup",error);
-      return {error};
-    });
-  }
+  if (!offlineAttempt) offlineAttempt=connectOffline().catch(error=>{
+    offlineAttempt=null;
+    return {error};
+  });
   return offlineAttempt;
 }
-async function cacheStatus(repair = false) {
-  const el = $("#offline");
+async function verifyStorage(repair,report) {
+  const worker=await prepareOffline();
+  if (worker.error) throw worker.error;
+  return new Promise((resolve,reject)=>{
+    const port=new MessageChannel();
+    let timer;
+    function close() {clearTimeout(timer);port.port1.close();}
+    function reset() {
+      clearTimeout(timer);
+      timer=setTimeout(()=>{close();reject(Error("انتهت مهلة رد الخدمة"));},75000);
+    }
+    port.port1.onmessage=e=>{
+      if (typeof e.data==="object") {reset();report(e.data);return;}
+      close();
+      resolve(e.data===true);
+    };
+    reset();
+    try {worker.postMessage(repair?"offline-repair":"offline-check",[port.port2]);}
+    catch(err) {close();reject(err);}
+  });
+}
+async function cacheStatus(repair=false) {
+  const el=$("#offline");
   if (!el) return;
   if (location.protocol === "file:") {
-    el.textContent = "هذه معاينة محلية تعمل بلا اتصال. التثبيت متاح من الموقع الآمن بعد النشر.";
+    el.textContent="هذه معاينة محلية تعمل بلا اتصال.";
     return;
   }
-  const token = Symbol();
-  el.attempt = token;
-  const set = msg => { if (el.attempt === token) el.textContent = msg; };
-  set("جارٍ تنزيل الملفات والتحقق من سلامتها…");
-  const incomplete = "لم يكتمل حفظ الملفات. تحقّق من الاتصال والمساحة المتاحة ثم اضغط على فحص التخزين.";
-  let timer, port;
+  const token=Symbol();
+  el.attempt=token;
+  const set=msg=>{if (el.attempt===token) el.textContent=msg;};
+  set("جارٍ التحقق من الملفات وحفظها…");
+  if (repair) offlineAttempt=null;
+  showStorage(offlineInfo || {path:"فحص التخزين"});
   try {
-    const check = async () => {
-      if (repair) offlineAttempt = null;
-      const worker = await prepareOffline();
-      if (worker.error) throw worker.error;
-      port = new MessageChannel();
-      return new Promise(resolve => {
-        port.port1.onmessage = e => resolve(e.data === true);
-        worker.postMessage(repair ? "offline-repair" : "offline-check",[port.port2]);
-      });
-    };
-    const ok = await Promise.race([check(),new Promise(resolve => {
-      timer = setTimeout(() => resolve(false),60000);
-    })]);
-    set(ok ? "تم حفظ ملفات التطبيق للقراءة بلا اتصال على هذا المتصفح. يشمل ذلك حفصًا وورشًا والختمة والأذكار." : incomplete);
-  } catch (error) {
-    if (error.message === "https") set("يلزم فتح رابط آمن عبر HTTPS لتفعيل القراءة بلا اتصال.");
-    else if (error.message === "download" || error.name === "QuotaExceededError") set(incomplete);
-    else set("تعذّر تسجيل خدمة التخزين أو الوصول إليها. افتح الرابط مباشرة في سفاري أو كروم واسمح بتخزين بيانات الموقع. قد تمنع بيئة المعاينة هذه الخدمة. " + error.name);
-  } finally {
-    clearTimeout(timer);
-    port?.port1.close();
+    if (await verifyStorage(repair,info=>{if(el.attempt===token) showStorage(info);})) {
+      set("تم حفظ ملفات التطبيق للقراءة بلا اتصال على هذا المتصفح. يشمل ذلك حفصًا وورشًا والختمة والأذكار.");
+      return;
+    }
+  } catch(err) {
+    if (!offlineInfo?.failure) showStorage({path:"الخدمة",failure:storageError(err)});
   }
+  const reason=offlineInfo?.failure||"";
+  set("لم يكتمل الحفظ. "+(/403|401|تحويل/.test(reason) ?
+    "افتح رابط الاختبار في سفاري وتحقّق من تسجيل الدخول، ثم أعد المحاولة من التطبيق." :
+    /Quota/.test(reason) ? "وفّر مساحة على الجهاز دون حذف بيانات التطبيق." :
+    /Security|NotAllowed/.test(reason) ? "تحقّق من السماح ببيانات الموقع ومن قيود الاستضافة." :
+    "تحقّق من الاتصال ثم اضغط على فحص التخزين."));
+}
+async function recoverStorage() {
+  if (recovering || !navigator.onLine || document.hidden) return;
+  recovering=true;
+  try {
+    if ($("#offline")) await cacheStatus(true);
+    else await verifyStorage(true,showStorage);
+  } catch { /* Retain diagnostics for the installation screen. */ }
+  finally {recovering=false;}
+}
+function startStorage() {
+  navigator.serviceWorker?.addEventListener("message",e=>{
+    if (e.data?.offline13) showStorage(e.data.offline13);
+  });
+  navigator.serviceWorker?.addEventListener("controllerchange",()=>{offlineAttempt=null;});
+  window.addEventListener("online",recoverStorage);
+  document.addEventListener("visibilitychange",()=>{if (offlineInfo?.failure) recoverStorage();});
+  prepareOffline().then(worker=>{
+    if (!worker.error && !$("#offline") && navigator.onLine) recoverStorage();
+  });
 }
 function welcome() {
   if (get("intro3", false)) return;

@@ -1034,23 +1034,9 @@ start().catch((err) => {
   retry.textContent = "إصلاح التنزيل وإعادة المحاولة";
   retry.onclick = async () => {
     retry.disabled = true;
-    const worker = await prepareOffline();
-    if (!worker.error) {
-      const channel = new MessageChannel();
-      await new Promise(resolve => {
-        const timer = setTimeout(resolve, 60000);
-        channel.port1.onmessage = () => { clearTimeout(timer); resolve(); };
-        try {
-          worker.postMessage("offline-repair", [channel.port2]);
-        } catch {
-          clearTimeout(timer);
-          resolve();
-        }
-      });
-      channel.port1.close();
-    }
+    try { await verifyStorage(true,showStorage); } catch { /* Retry online launch. */ }
     location.reload();
   };
   main.append(retry);
 });
-if ("serviceWorker" in navigator) prepareOffline();
+if ("serviceWorker" in navigator) startStorage();
