@@ -109,7 +109,7 @@ function strip(s) {
   );
 }
 function home() {
-  const plan = get(editionKey("plan"), null);
+  const plan = activePlan();
   return `<section class="hero">${row(link("location", esc(cfg.city), "map-pin", "city") + "<span>" + hijri(date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</span>")}
  <h1>${next ? "صلاة " + prayers[next.k] + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
  ${next ? '<div class="remaining">متبقّي <bdi id="left">' + duration(next.t - Date.now()) + "</bdi></div>" : ""}
@@ -149,11 +149,10 @@ function searchList(items) {
 function reader() {
   const s = +arg,
     c = chapters[s - 1];
-  const p = get(editionKey("plan")),
-    dayIndex = Number(location.hash.split("/")[3]);
-  const limited =
-    p && Number.isInteger(dayIndex) && dayIndex >= 0 && dayIndex < p.days;
-  const [start, end] = limited ? portion(dayIndex, p.days) : ["1:1", "114:6"];
+  const p = activePlan(),
+    dayIndex = location.hash.split("/")[3];
+  const limited = currentPortion(p, dayIndex);
+  const [start, end] = limited ? portion(+dayIndex, p.days) : ["1:1", "114:6"];
   const [startS, startV] = start.split(":").map(Number),
     [endS, endV] = end.split(":").map(Number);
   const lo = s === startS ? startV : 1,
@@ -162,8 +161,8 @@ function reader() {
   if (!c || s < startS || s > endS) return "السورة غير متاحة";
   const marks = get(editionKey("marks"), []);
   return `<div class="toolbar">${link("quran", "السور", "layout-grid")}${link("saved", "العلامات", "bookmark")}<label>الآية <select id="jump">${c.verses.map((_, i) => (i + 1 < lo || i + 1 > hi ? "" : `<option value="${i + 1}" ${i + 1 === +part ? "selected" : ""}>${num(i + 1)}</option>`)).join("")}</select></label></div>
- ${limited ? link("plan/" + dayIndex, "ورد " + shift(p.start, dayIndex) + " • إلى " + label(end), "book-marked") : ""}${source}<small>اضغط على علامة الآية لحفظها. يُحفظ موضع القراءة تلقائيًا.</small>
- ${c.verses.map((v, i) => (i + 1 < lo || i + 1 > hi ? "" : `<section id="a${i + 1}" class="ayah"><p>${edition === "warsh" && i === 0 && s !== 9 ? '<strong class="basmala">' + warsh.bismillah + "</strong>" : ""}${v} ﴿${num(i + 1)}﴾</p><button data-do="mark:${s}:${i + 1}" aria-label="حفظ الآية ${i + 1}" aria-pressed="${marks.includes(s + ":" + (i + 1))}">${icon("bookmark")}</button></section>`)).join("")}
+ ${limited ? link("plan/" + dayIndex, "ورد " + p.dates[+dayIndex] + " • إلى " + label(end), "book-marked") : ""}${source}<small>اضغط على علامة الآية لحفظها. يُحفظ موضع القراءة تلقائيًا.</small>
+ ${c.verses.map((v, i) => (i + 1 < lo || i + 1 > hi ? "" : `<section id="a${i + 1}" class="ayah"><p>${edition === "warsh" && i === 0 && s !== 9 ? '<strong class="basmala">' + warsh.bismillah + "</strong>" : ""}${clipped(v, limited ? globalId(s + ":" + (i + 1)) : 0, limited)}${limited?.until && s === endS && i + 1 === endV ? "" : " ﴿" + num(i + 1) + "﴾"}</p><button data-do="mark:${s}:${i + 1}" aria-label="حفظ الآية ${i + 1}" aria-pressed="${marks.includes(s + ":" + (i + 1))}">${icon("bookmark")}</button></section>`)).join("")}
  ${row((s > startS ? link("read/" + (s - 1) + "/" + (s - 1 === startS ? startV : 1) + suffix, "السورة السابقة", "arrow-right") : "") + (s < endS ? link("read/" + (s + 1) + "/1" + suffix, "السورة التالية", "chevron-left") : limited ? link("plan/" + dayIndex, "العودة لإتمام الورد", "check", "primary") : ""))}`;
 }
 function track() {
@@ -186,31 +185,6 @@ function track() {
     { rootMargin: "-115px 0px -" + Math.max(0, innerHeight - 145) + "px 0px" },
   );
   document.querySelectorAll(".ayah").forEach((e) => observer.observe(e));
-}
-function portion(i, n) {
-  const a = Math.floor((i * all.length) / n),
-    b = Math.floor(((i + 1) * all.length) / n);
-  return [all[a], all[b - 1], b - a];
-}
-function planner() {
-  const p = get(editionKey("plan"), null);
-  let html = `<form id="planner"><label>عدد الأيام<input type="number" required min="1" max="365" name="days" value="${p?.days || 30}"></label>
- <label>تاريخ البداية<input required type="date" name="start" value="${p?.start || date()}" max="9998-12-31"></label><button class="primary">${p ? "بدء خطة جديدة" : "ابدأ الختمة"}</button></form><small>يُقسّم القرآن بحسب عدد الآيات، وقد تختلف مدة القراءة حسب طولها.</small>`;
-  if (!p) return source + html;
-  const today = (Date.parse(date()) - Date.parse(p.start)) / 86400000;
-  const i =
-    arg !== undefined
-      ? Math.max(0, Math.min(p.days - 1, Math.floor(+arg) || 0))
-      : Math.max(0, Math.min(today, p.days - 1));
-  const [first, last, count] = portion(i, p.days);
-  return (
-    source +
-    `<progress max="${p.days}" value="${p.done.length}"></progress>
- <p>اكتمل ${num(p.done.length)} من ${num(p.days)} • النهاية ${shift(p.start, p.days - 1)}</p>
- <label>الورد<select id="portion">${Array.from({ length: p.days }, (_, j) => `<option value="${j}" ${i === j ? "selected" : ""}>${p.done.includes(j) ? "✓ " : ""}${j === today ? "اليوم • " : ""}${shift(p.start, j)}</option>`).join("")}</select></label>
- <h2>من ${label(first)}</h2><p>إلى ${label(last)} • ${num(count)} آية</p>
- ${row(link(address(first) + "/" + i, "قراءة الورد", "book-open", "primary") + btn("finish:" + i, p.done.includes(i) ? "إلغاء الإتمام" : "أتممت الورد"))}<details><summary>تعديل الخطة</summary>${html}</details>`
-  );
 }
 const place = () =>
   link("location", esc(cfg.city) + " • " + esc(cfg.zone), "map-pin", "item");
@@ -522,7 +496,7 @@ function render() {
   main.innerHTML =
     (route === "home"
       ? home()
-      : `<article class="${route === "read" ? (isPage() ? "reader paged" : "reader") : ""}">${link("home", "الرئيسية", "arrow-right")}<h1>${title}</h1>${page()}</article>`) +
+      : `<article class="${route === "plan" ? "planScreen" : route === "read" ? (isPage() ? "reader paged" : "reader") : ""}">${link("home", "الرئيسية", "arrow-right")}<h1>${title}</h1>${page()}</article>`) +
     (review
       ? '<small class="review">معاينة محلية • البيانات بانتظار المراجعة البشرية</small>'
       : "");
@@ -590,6 +564,8 @@ main.onclick = (e) => {
       break;
     case "mute":
       save("alerts", {});
+      save("khatmahTime", "");
+      save("warsh:khatmahTime", "");
       render();
       toast("تم إيقاف التذكيرات");
       break;
@@ -609,11 +585,26 @@ main.onclick = (e) => {
           "عدد التكرارات • " + num(n);
       break;
     }
+    case "stopPlan":
+      save(editionKey("khatmahTime"), "");
+      render();
+      toast("تم إيقاف تذكير الختمة");
+      break;
+    case "rebalance": {
+      const p = activePlan();
+      if (save(editionKey("plan"), redistribute(p, date()))) {
+        if (arg !== undefined) location.hash = "plan";
+        else render();
+        toast("تم توزيع المتبقي مع الاحتفاظ بالمكتمل");
+      }
+      break;
+    }
     case "finish": {
       const p = get(editionKey("plan"));
       p.done = p.done.includes(+v)
         ? p.done.filter((x) => x !== +v)
         : [...p.done, +v];
+      p.completed = p.done.length === p.days ? date() : null;
       save(editionKey("plan"), p);
       render();
       break;
@@ -637,6 +628,10 @@ main.oninput = ({ target: t }) => {
 main.onchange = ({ target: t }) => {
   if (t.name === "edition") {
     switchEdition(t.value);
+    if (route === "plan" && arg !== undefined) {
+      location.hash = "plan";
+      return;
+    }
     render();
     return;
   }
@@ -675,9 +670,24 @@ main.onsubmit = async (e) => {
   if (f.id === "planner") {
     if (get(editionKey("plan")) && !confirm("استبدال الخطة الحالية وتقدمها؟"))
       return;
-    save(editionKey("plan"), { days: +v.days, start: v.start, done: [] });
+    const old = get(editionKey("plan"));
+    if (old && !old.version && !save(editionKey("legacyPlan"), old)) return;
+    if (!save(editionKey("plan"), makePlan(+v.days, v.start))) return;
     if (arg !== undefined) location.hash = "plan";
     else render();
+  }
+  if (f.id === "planReminder") {
+    if (!save(editionKey("khatmahTime"), v.time)) return;
+    render();
+    toast("تم حفظ التذكير أثناء تشغيل التطبيق");
+    if (window.Notification) {
+      try {
+        if ((await Notification.requestPermission()) !== "granted")
+          toast("التذكير داخل الصفحة فقط");
+      } catch {
+        toast("التذكير داخل الصفحة فقط");
+      }
+    }
   }
   if (f.id === "geo") {
     try {

@@ -157,20 +157,14 @@ function pageReader() {
   if (!id) return link("quran", "العودة إلى الفهرس", "book-open");
   const bits = location.hash.split("/"),
     day = bits[3] || "",
-    plan = get(editionKey("plan"));
-  const limited =
-    day !== "" &&
-    plan &&
-    Number.isInteger(+day) &&
-    +day >= 0 &&
-    +day < plan.days;
-  const [low, high] = limited
-    ? portion(+day, plan.days).slice(0, 2).map(globalId)
-    : [1, all.length];
+    plan = activePlan();
+  const limited = currentPortion(plan, day);
+  const [low, high] = limited ? [limited.lo, limited.hi] : [1, all.length];
   if (id < low || id > high)
     return link("plan", "العودة إلى الختمة", "book-marked");
   let p = division("page", id);
   if (+bits[4] === p + 1 && d.split[p + 1] && id === pageStart(p + 1)) p++;
+  if (limited) p = Math.max(limited.first, Math.min(p, limited.last));
   pageNumber = p;
   const first = Math.max(low, pageStart(p)),
     last = Math.min(high, (d.page[p] || all.length + 1) - 1);
@@ -195,11 +189,11 @@ function pageReader() {
         ? ""
         : `<button class="medal" data-do="mark:${r}" aria-label="حفظ ${label(r)}" aria-pressed="${marks.includes(r)}">${num(v)}</button> `);
   }
-  const prev = p > 1 && low < d.page[p - 1];
-  const after = p < 604 && high >= pageStart(p + 1);
+  const prev = p > (limited?.first || 1);
+  const after = p < (limited?.last || 604);
   return `<section class="leaf"><div class="folio"><small>${chapters[+all[first - 1].split(":")[0] - 1].name} • ${edition === "warsh" ? "ورش" : "حفص"}</small><small>الجزء ${num(division("juz", first))} • الحزب ${num(division("hizb", first))}</small></div>
  <div class="scripture">${body}</div><div class="folio bottom">${prev ? link(pageRoute(p - 1, Math.max(low, pageStart(p - 1)), day), "السابقة", "chevron-right") : "<div></div>"}
- <label>صفحة <select id="folioJump">${d.page.map((_, j) => (j + 1 === p || ((d.page[j + 1] || all.length + 1) > low && pageStart(j + 1) <= high) ? `<option value="${pageRoute(j + 1, Math.max(low, pageStart(j + 1)), day)}" ${j + 1 === p ? "selected" : ""}>${num(j + 1)}</option>` : "")).join("")}</select></label>
+ <label>صفحة <select id="folioJump">${d.page.map((_, j) => (!limited || (j + 1 >= limited.first && j + 1 <= limited.last) ? `<option value="${pageRoute(j + 1, Math.max(low, pageStart(j + 1)), day)}" ${j + 1 === p ? "selected" : ""}>${num(j + 1)}</option>` : "")).join("")}</select></label>
  ${after ? link(pageRoute(p + 1, pageStart(p + 1), day), "التالية", "chevron-left") : limited ? link("plan/" + day, "ختمتي", "check") : "<div></div>"}</div></section>
  <small>حدود الصفحات وفق مصحف المدينة. تتغيّر الأسطر مع حجم الخط. اضغط رقم الآية لحفظها.</small>${source}`;
 }

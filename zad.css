@@ -1277,3 +1277,213 @@ nav a {
     padding-inline: 0.15rem;
   }
 }
+.planScreen {
+  --edge: #ddb66b88;
+}
+.planScreen h1 {
+  margin: 0 0 0.3rem;
+}
+.planScreen h2 {
+  font-size: 1.15rem;
+}
+.planScreen .primary {
+  font-weight: bold;
+  justify-content: center;
+}
+.planScreen details,
+.planScreen select {
+  border-radius: 15px;
+}
+.planTop,
+.planTop label,
+.counts,
+.unitHint,
+.progressPanel {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+}
+.planTop {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+  font-size: 0.91rem;
+}
+.planTop label {
+  white-space: nowrap;
+}
+.planTop select {
+  padding: 0.4rem 0.65rem;
+  margin: 0;
+  width: auto;
+}
+details.planSource {
+  width: auto;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+details.planSource[open] {
+  width: 100%;
+  padding: 0.7rem;
+  background: var(--wash);
+}
+.planSource summary {
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  min-height: 44px;
+}
+.periods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 1rem 0;
+}
+.periods button {
+  margin: 0;
+  font-weight: bold;
+  padding: 0.65rem 0.1rem;
+  font-size: 0.93rem;
+}
+.periods button[aria-pressed="true"] {
+  background: var(--wash);
+  border: 1px solid #79a92c;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px #79a92c;
+}
+.unitHint {
+  background: var(--wash);
+  padding: 0.75rem;
+  border-radius: 15px;
+  color: var(--accent);
+  font-weight: bold;
+}
+#planner .primary {
+  width: 100%;
+}
+.progressPanel {
+  padding: 1.15rem 5%;
+  border-radius: 24px;
+  background: linear-gradient(130deg, #a8d9ef9c, #fff9e9 87%);
+  color: #124b13;
+  gap: 7%;
+  border: 1px solid #a8d9ef88;
+}
+.progressPanel small {
+  color: #456354;
+}
+.progressPanel h2 {
+  margin: 0;
+}
+.ring {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: min(32vw, 155px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    #79a92c var(--angle),
+    #fffdf7 var(--angle)
+  );
+  box-shadow: 0 2px 16px #28463612;
+}
+.ring strong {
+  width: 84%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fffef8, #f2f9e6);
+  display: grid;
+  place-items: center;
+  font: 700 min(2rem, 6.8vw) T;
+  border: 1px solid var(--edge);
+}
+.counts {
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.65rem;
+}
+.counts b + b {
+  border-inline-start: 1px solid #aab9a6;
+  padding-inline-start: 0.5rem;
+}
+.portionBox,
+.catchup {
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+  margin: 1rem 0;
+  padding: 1rem;
+}
+.portionBox h2 {
+  font-size: 1.28rem;
+  margin: 0.45rem 0 0;
+}
+.portionBox p {
+  margin: 0.45rem 0;
+}
+.portionBox b {
+  color: var(--accent);
+}
+.portionBox a,
+.portionBox button {
+  flex: 1;
+  white-space: nowrap;
+  min-height: 48px;
+  margin: 0;
+  padding: 0.4rem;
+}
+.catchup {
+  background: var(--wash);
+  border-color: transparent;
+}
+.catchup h2,
+.catchup p {
+  margin: 0.15rem 0;
+}
+.dark .progressPanel {
+  background: linear-gradient(135deg, #293747, #302e28);
+  color: var(--ink);
+}
+.dark .progressPanel small {
+  color: var(--muted);
+}
+.dark .ring strong {
+  background: #252936;
+}
+@media (max-width: 540px) {
+  .planScreen {
+    padding: 0.8rem;
+  }
+  .planTop {
+    gap: 0.25rem;
+    font-size: min(0.87rem, 3.85vw);
+  }
+  .progressPanel {
+    padding: 0.85rem 0.55rem;
+    gap: 5%;
+    font-size: 0.9rem;
+  }
+  .counts {
+    font-size: min(0.85rem, 3.7vw);
+    margin-bottom: 0.35rem;
+  }
+  .progressPanel h2 {
+    font-size: 1.01rem;
+  }
+  .portionBox {
+    padding: 0.72rem;
+  }
+  .portionBox .row > * {
+    font-size: min(0.9rem, 3.8vw);
+  }
+  .portionBox .row {
+    gap: 0.35rem;
+  }
+  .portionBox .row a,
+  .portionBox .row button {
+    padding: 0.35rem 0.25rem;
+  }
+}

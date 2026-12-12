@@ -109,7 +109,9 @@ const duration = (ms) =>
     .join(":");
 function remind(now = new Date()) {
   const prefs = get("alerts", {});
-  if (!prefs.prayer && !prefs.morning && !prefs.evening) return;
+  const notices = planNotice(now);
+  if (!prefs.prayer && !prefs.morning && !prefs.evening && !notices.length)
+    return;
   const list = prefs.prayer
     ? times(date(now))
         .filter((x) => x.k !== "sunrise" && clock(x.t) === clock(now))
@@ -120,6 +122,7 @@ function remind(now = new Date()) {
     ["evening", "أذكار المساء"],
   ])
     if (prefs[k] === clock(now)) list.push(n);
+  list.push(...notices);
   const id = date(now) + clock(now);
   if (!list.length || get("fired", "") === id) return;
   save("fired", id);

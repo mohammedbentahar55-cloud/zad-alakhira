@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     t.select_option("#firstCity","مراكش")
     t.click("dialog .primary")
     assert t.evaluate("cfg.city==='مراكش'&&edition==='warsh'&&all.length===6214")
-    assert t.evaluate("Array.from({length:365},(_,i)=>i+1).every(n=>Array.from({length:n},(_,i)=>portion(i,n)[2]).reduce((a,b)=>a+b)===6214)")
+    assert t.evaluate("Array.from({length:365},(_,i)=>i+1).every(n=>Array.from({length:n},(_,i)=>portion(i,n)[2]).reduce((a,b)=>a+b)===divisions[edition][planUnit(n)].length)")
     def go(r):
         t.evaluate("r=>{location.hash=r}",r)
         t.wait_for_function("r=>route===r",arg=r.split('/')[0])
@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     assert t.locator("details").count()==71
     assert t.evaluate("Array.from(document.querySelectorAll('details')).every(x=>x.querySelector('blockquote'))")
     go("plan")
-    t.click("#planner button")
+    t.click("#planner .primary")
     go("read/1/3")
     t.click("#a3 button")
     assert t.evaluate("position()==='1:3'&&$('#a3').textContent.includes('مَلِكِ')")
