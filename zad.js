@@ -102,7 +102,7 @@ function strip(s) {
     times(s)
       .map(
         ({ k, t, i }) =>
-          `<div class="${+next?.t === +t ? "highlight" : ""}">${icon(signs[i])}${prayers[k]}<strong dir="ltr">${clock(t)}</strong></div>`,
+          `<div class="${+next?.t === +t ? "highlight" : ""}">${icon(signs[i])}${prayers[k]}<strong dir="ltr">${clock(t)}</strong>${isFinite(+t) && date(t) !== s ? "<small>" + (date(t) > s ? "اليوم التالي" : "اليوم السابق") + "</small>" : ""}</div>`,
       )
       .join("") +
     "</div>"
@@ -110,8 +110,9 @@ function strip(s) {
 }
 function home() {
   const plan = activePlan();
-  return `<section class="hero">${row(link("location", esc(cfg.city), "map-pin", "city") + "<span>" + hijri(date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</span>")}
- <h1>${next ? "صلاة " + prayers[next.k] + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
+  return `<section class="hero">${row(link("location", esc(cfg.city), "map-pin", "city") + "<span>" + (ministryDates()[date()] ? "جدول الوزارة • " + esc(ministryDates()[date()].hijri) : "أم القرى • " + hijri(date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })) + "</span>")}
+ <div>${liveTime()} • ${next?.official ? "جدول الوزارة" : "تقديري"}</div>
+ <h1>${next ? "صلاة " + prayers[next.k] + (date(next.t) !== date() ? " غدًا" : "") + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
  ${next ? '<div class="remaining">متبقّي <bdi id="left">' + duration(next.t - Date.now()) + "</bdi></div>" : ""}
  ${link("prayer", "مواقيت الصلاة", "clock-3", "primary")}</section>
  ${strip(date())}
@@ -137,7 +138,7 @@ function home() {
    )
    .join("")}</div>
  <h2>أدواتي اليومية</h2>${grid(tools)}
- <small>الأوقات تقديرية • ${esc(cfg.city)} • ${esc(cfg.zone)}. اضغط على اسم الموقع لتغييره.</small>`;
+ <small>${ministryDay(date()) ? "جدول الوزارة" : "الأوقات تقديرية"} • ${esc(cfg.city)} • ${esc(zoneLabel())}. اضغط على اسم الموقع لتغييره.</small>`;
 }
 function searchList(items) {
   return (
@@ -187,9 +188,39 @@ function track() {
   document.querySelectorAll(".ayah").forEach((e) => observer.observe(e));
 }
 const place = () =>
-  link("location", esc(cfg.city) + " • " + esc(cfg.zone), "map-pin", "item");
+  link("location", esc(cfg.city) + " • " + esc(zoneLabel()), "map-pin", "item");
 const warning =
-  "<p>المواقيت حسابية تقريبية وقد تختلف عن وزارة الأوقاف المغربية. راجع التوقيت الرسمي، خاصة في رمضان وعند تغيير الساعة. أظهرت مقارنة أرشيفية بعشر مدن فرقًا بلغ سبع دقائق في بعض الأوقات. قد لا تتوفر المواقيت قرب القطبين.</p><a class='source' href='https://www.habous.gov.ma/prieres/horaire_hijri_2.php' rel='noreferrer'>مواقيت وزارة الأوقاف • يتطلب الإنترنت</a>";
+  "<p>المواقيت المحسوبة تقريبية. راجع الجهة المحلية قبل الصلاة والصيام، خاصة عند تغيير الساعة. قد تتعذر الحسابات قرب القطبين.</p>";
+function sourcePanel(s) {
+  const id = ministryId(),
+    record = ministryDay(s);
+  return `<section class="prayerSource"><strong>${record ? "جدول وزارة الأوقاف • نسخة محلية" : "مواقيت تقديرية • " + esc(methods[cfg.method])}</strong>
+ <small>${ministryDates()[s] ? esc(ministryDates()[s].hijri) + " • جدول الوزارة" : hijri(s) + " • أم القرى، قد يختلف عن الرؤية المحلية"}</small>
+ ${
+   cfg.zone === morocco
+     ? `<a class="source" target="_blank" rel="noreferrer" href="${ministryUrl(id)}">المرجع الرسمي • وزارة الأوقاف ${id ? " • " + esc(cfg.city) : ""} ↗</a>
+ ${
+   id
+     ? `<details><summary>مصدر المواقيت</summary><label class="item"><input id="habous" type="checkbox" ${get("habous", false) ? "checked" : ""}>تفضيل جدول الوزارة عند توفره</label>
+ <small>عند التفعيل يتصل التطبيق بموقع الوزارة برقم المدينة فقط دون إحداثياتك. يتطلب اختيار طريقة المغرب دون تعديلات. قد يحجب المتصفح الاتصال فتظهر التقديرات. يمكنك فتح الرابط مباشرة للمقارنة.</small>
+ ${get("habous", false) ? btn("sync", "تحديث الجدول", "rotate-ccw") : ""}</details>`
+     : "<small>اختر مدينة مغربية لمراجعة جدولها.</small>"
+ }`
+     : ""
+ }</section>`;
+}
+function liveTime() {
+  return `<span>الساعة الآن • <bdi id="now">${clock(new Date(), true)}</bdi></span>`;
+}
+function prayerHero() {
+  return `<section class="prayerHero">${row(liveTime() + "<small>" + esc(zoneLabel()) + "</small>")}
+ ${
+   next
+     ? `<h2>${prayers[next.k]} ${date(next.t) !== date() ? "غدًا" : ""} <bdi>${clock(next.t)}</bdi></h2>
+ <div>متبقّي <bdi id="left">${duration(next.t - Date.now())}</bdi> • ${next.official ? "جدول الوزارة" : "تقديري"}</div>`
+     : "المواقيت غير متاحة"
+ }</section>`;
+}
 function locationForm() {
   return (
     btn("gps", "تحديد موقعي الآن", "locate-fixed") +
@@ -200,8 +231,8 @@ function locationForm() {
    .map((c) => "<option>" + c + "</option>")
    .join("")}</select></label>
  <form id="geo"><div class="two">${["lat", "lon"].map((k, i) => `<label>${i ? "خط الطول" : "خط العرض"}<input dir="ltr" type="number" step="any" min="-${i ? 180 : 90}" max="${i ? 180 : 90}" required name="${k}" value="${cfg[k]}"></label>`).join("")}</div>
- <label>المنطقة الزمنية<input dir="ltr" list="zones" name="zone" required value="${esc(cfg.zone)}"></label>
- <datalist id="zones">${[...new Set([morocco, Intl.DateTimeFormat().resolvedOptions().timeZone, ...(Intl.supportedValuesOf?.("timeZone") || [])])].map((z) => "<option>" + z + "</option>").join("")}</datalist>
+ <label>المنطقة الزمنية<select name="zone" required>${[...new Set([morocco, cfg.zone, Intl.DateTimeFormat().resolvedOptions().timeZone, "UTC", ...(Intl.supportedValuesOf?.("timeZone") || [])])].map((z) => `<option value="${esc(z)}" ${cfg.zone === z ? "selected" : ""}>${esc(zoneLabel(z))}</option>`).join("")}</select></label>
+ <small>يتبع توقيت المغرب تغييرات الساعة تلقائيًا. خارج المغرب اختر المنطقة المطابقة لإحداثياتك.</small>
  <label>طريقة الحساب<select name="method">${Object.entries(methods)
    .map(
      ([k, t]) =>
@@ -268,13 +299,14 @@ async function compass() {
 }
 function calendar() {
   const m = (s) => hijri(s, { month: "long", year: "numeric" });
+  const local = ministryDates();
   let start = month;
   for (let i = 0; i < 31 && m(shift(start, -1)) === m(month); i++)
     start = shift(start, -1);
   let end = start,
     cells = "<div></div>".repeat(new Date(start).getUTCDay());
   for (let i = 0; i < 31 && m(end) === m(start); i++) {
-    cells += `<a href="#prayer/${end}" class="${end === date() ? "highlight" : ""}" title="${hijri(end)}">${hijri(end, { day: "numeric" })}<small>${end.slice(5).replace("-", "/")}</small></a>`;
+    cells += `<a href="#prayer/${end}" class="${end === date() ? "highlight" : ""}" title="${hijri(end)}">${hijri(end, { day: "numeric" })}${local[end] ? `<small class="maDay" aria-label="يوم الشهر حسب الوزارة">${esc(local[end].hijri.split(" ")[0])}</small>` : ""}<small>${end.slice(5).replace("-", "/")}</small></a>`;
     end = shift(end, 1);
   }
   return (
@@ -283,7 +315,10 @@ function calendar() {
         btn("month:" + date(), "اليوم", "calendar-days") +
         btn("month:" + end, "التالي", "chevron-left"),
     ) +
-    "<h2>" +
+    (cells.includes("maDay")
+      ? "<p>الرقم الإضافي المحاط بإطار هو اليوم الهجري حسب جدول وزارة الأوقاف المغربية. اختر التاريخ لعرض اسم الشهر والمصدر.</p>"
+      : "") +
+    "<h2>أم القرى • " +
     m(start) +
     '</h2><div class="monthgrid">' +
     ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"]
@@ -296,10 +331,14 @@ function calendar() {
 function alerts() {
   const a = get("alerts", {});
   return `<form id="alerts"><label class="item"><input type="checkbox" name="prayer" ${a.prayer ? "checked" : ""}>الصّلوات الخمس</label>
+ <details ${a.audio ? "open" : ""}><summary>الأذان الصوتي</summary><label>تسجيل أذان من جهازك<input type="file" id="callFile" accept="audio/*"></label>
+ <small>حتى ١٥ ميغابايت • يُحفظ محليًا. جرّب الصوت قبل التفعيل. قد يمنع المتصفح التشغيل التلقائي حتى مع الإذن.</small>
+ ${row(btn("playCall", "تجربة الصوت", "bell") + btn("removeCall", "حذف الملف", "x"))}
+ <label class="item"><input type="checkbox" name="audio" ${a.audio ? "checked" : ""}>تشغيل الأذان عند الصلوات الخمس مع التذكير</label></details>
  ${["morning", "evening"].map((k) => `<label>${pages[k][0]}<input type="time" name="${k}" value="${a[k] || ""}"></label>`).join("")}
- <small>بتوقيت ${esc(cfg.zone)}. اترك الوقت فارغًا لإلغاء التذكير.</small>
+ <small>المنطقة • ${esc(zoneLabel())}. اترك الوقت فارغًا لإلغاء التذكير.</small>
  ${row('<button class="primary">حفظ التذكيرات</button>' + btn("mute", "إيقاف الكل", "x"))}</form>
- <p>يعمل التنبيه داخل التطبيق أثناء تشغيل الصفحة فقط. إغلاقها أو قفل الشاشة أو تقييد البطارية في أندرويد أو آيفون قد يمنع التنبيه. إشعارات النظام تحتاج دعم المتصفح والإذن، وعلى آيفون قد تتطلب تثبيت التطبيق على الشاشة الرئيسية. لا يوجد أذان أو دفع من خادم.</p>`;
+ <p>يعمل التنبيه داخل التطبيق أثناء تشغيل الصفحة فقط. إغلاقها أو قفل الشاشة أو تقييد البطارية في أندرويد أو آيفون قد يمنع التنبيه. إشعارات النظام تحتاج دعم المتصفح والإذن، وعلى آيفون قد تتطلب تثبيت التطبيق على الشاشة الرئيسية. لا يوجد دفع من خادم أو ضمان للتشغيل في الخلفية.</p>`;
 }
 const habits = [
   "قراءة القرآن",
@@ -359,8 +398,10 @@ function page() {
           : date();
       return (
         place() +
-        `<label>مواقيت الصلاة<input id="when" type="date" value="${s}"></label><p>${hijri(s)}</p>` +
+        prayerHero() +
+        `<label>جدول الصلاة<input id="when" type="date" value="${s}"></label>` +
         strip(s) +
+        sourcePanel(s) +
         row(
           link("location", "ضبط المواقيت", "settings") +
             link("alerts", "التذكيرات", "bell"),
@@ -482,6 +523,7 @@ function render() {
     window.removeEventListener(type, heading);
   [route, arg, part] = (location.hash.slice(1) || "home").split("/");
   next = upcoming();
+  if (["home", "prayer", "calendar"].includes(route)) syncMinistry();
   const title =
     route === "read" && chapters[+arg - 1]
       ? "سورة " + chapters[+arg - 1].name
@@ -525,11 +567,18 @@ function locate() {
       const f = $("#geo").elements;
       f.lat.value = c.latitude.toFixed(5);
       f.lon.value = c.longitude.toFixed(5);
-      f.zone.value =
-        Intl.DateTimeFormat().resolvedOptions().timeZone || morocco;
+      const near = nearestCity(c.latitude, c.longitude);
+      f.zone.value = near
+        ? morocco
+        : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      f.method.value = f.zone.value === morocco ? "MA" : "MuslimWorldLeague";
+      $("#geo").dataset.near = near || "";
       $("#cities").value = "";
       $("#geo").dataset.gps = "yes";
-      toast("تحقق من المنطقة الزمنية ثم احفظ");
+      toast(
+        (near ? "بالقرب من " + near + " • " : "") +
+          "تحقق من المنطقة الزمنية ثم احفظ",
+      );
     },
     () => toast("تعذّر تحديد الموقع. اختر المدينة يدويًا."),
     { timeout: 12000 },
@@ -541,6 +590,24 @@ main.onclick = (e) => {
   const [k, ...rest] = b.dataset.do.split(":"),
     v = rest.join(":");
   switch (k) {
+    case "sync":
+      syncMinistry(true);
+      break;
+    case "playCall":
+      playCall();
+      break;
+    case "removeCall":
+      stopCall();
+      recording(null)
+        .then(() => {
+          const prefs = get("alerts", {});
+          delete prefs.audio;
+          save("alerts", prefs);
+          render();
+          toast("حُذف الملف");
+        })
+        .catch(() => toast("تعذّر الحذف"));
+      break;
     case "gps":
       locate();
       break;
@@ -563,6 +630,7 @@ main.onclick = (e) => {
       theme();
       break;
     case "mute":
+      stopCall();
       save("alerts", {});
       save("khatmahTime", "");
       save("warsh:khatmahTime", "");
@@ -635,10 +703,28 @@ main.onchange = ({ target: t }) => {
     render();
     return;
   }
+  if (t.id === "habous") {
+    save("habous", t.checked);
+    if (t.checked) syncMinistry(true);
+    else
+      for (const id of Object.values(cityIds))
+        localStorage.removeItem("zad:table" + id);
+    render();
+  }
+  if (t.id === "callFile" && t.files.length) {
+    const file = t.files[0];
+    if (!file.type.startsWith("audio/") || file.size > 15 * 1024 * 1024)
+      return toast("اختر ملف صوت حتى ١٥ ميغابايت");
+    recording(file)
+      .then(() => toast("حُفظ الملف محليًا"))
+      .catch(() => toast("تعذّر حفظ الملف"));
+  }
   if (t.id === "cities" && t.value) {
     const f = $("#geo").elements;
     [f.lat.value, f.lon.value] = cities[t.value];
     f.zone.value = morocco;
+    f.method.value = "MA";
+    $("#geo").dataset.gps = "";
   }
   if (t.id === "jump") {
     const a = location.hash.split("/");
@@ -698,7 +784,9 @@ main.onsubmit = async (e) => {
     const city =
       $("#cities").value ||
       (f.dataset.gps
-        ? "موقعي"
+        ? f.dataset.near
+          ? "قرب " + f.dataset.near
+          : "موقعي"
         : +v.lat === cfg.lat && +v.lon === cfg.lon
           ? cfg.city
           : "موقع مخصص");
@@ -715,6 +803,13 @@ main.onsubmit = async (e) => {
     location.hash = "prayer";
   }
   if (f.id === "alerts") {
+    if (v.audio) {
+      try {
+        if (!(await recording())) return toast("اختر ملف الأذان أولًا");
+      } catch {
+        return toast("تخزين الصوت غير متاح");
+      }
+    } else stopCall();
     save("alerts", v);
     toast("تم حفظ التذكيرات أثناء تشغيل التطبيق");
     if (window.Notification && Object.values(v).some(Boolean)) {
@@ -730,12 +825,14 @@ main.onsubmit = async (e) => {
 function tick() {
   if (shown !== date()) {
     if (day === shown) day = date();
+    if (month === shown) month = date();
     shown = date();
     if (
       [
         "home",
         "prayer",
         "daily",
+        "calendar",
         "counter",
         "morning",
         "evening",
@@ -746,6 +843,7 @@ function tick() {
   }
   if (next && next.t <= Date.now() && ["home", "prayer"].includes(route))
     render();
+  if ($("#now")) $("#now").textContent = clock(new Date(), true);
   if ($("#left")) $("#left").textContent = duration(next.t - Date.now());
 }
 const review =
@@ -783,6 +881,7 @@ async function start() {
   window.onhashchange = render;
   render();
   welcome();
+  window.addEventListener("online", () => syncMinistry(true));
   setInterval(tick, 1000);
   setInterval(remind, 15000);
   document.addEventListener("visibilitychange", () => {

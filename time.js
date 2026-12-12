@@ -25,6 +25,8 @@ const morocco = "Africa/Casablanca";
 const cities = {
   الرباط: [34.02, -6.84],
   "الدار البيضاء": [33.57, -7.59],
+  برشيد: [33.2677, -7.5811],
+  سطات: [33.0024, -7.6199],
   مراكش: [31.63, -8.01],
   فاس: [34.03, -5],
   طنجة: [35.76, -5.83],
@@ -66,18 +68,54 @@ let cfg = get("geo", {
   offsets: {},
 });
 const coords = () => new adhan.Coordinates(cfg.lat, cfg.lon);
+// IANA tzdb 2026e, africa. UTC instants, including the repeated local hour.
+// Older ICU builds predict additional Ramadan changes after September 2026.
+const maTransitions = [
+  "2019-05-05",
+  "2019-06-09",
+  "2020-04-19",
+  "2020-05-31",
+  "2021-04-11",
+  "2021-05-16",
+  "2022-03-27",
+  "2022-05-08",
+  "2023-03-19",
+  "2023-04-23",
+  "2024-03-10",
+  "2024-04-14",
+  "2025-02-23",
+  "2025-04-06",
+  "2026-02-15",
+  "2026-03-22",
+].map((s) => Date.parse(s + "T02:00:00Z"));
+maTransitions.push(Date.parse("2026-09-20T01:00:00Z"));
+function timeZoneAt(d) {
+  if (cfg.zone !== morocco || +d < Date.UTC(2019, 0, 1)) return cfg.zone;
+  return maTransitions.filter((t) => +d >= t).length % 2 ? "UTC" : "Etc/GMT-1";
+}
+const zoneLabel = (zone = cfg.zone) =>
+  zone === morocco ? "توقيت المغرب" : zone;
 const date = (d = new Date()) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: cfg.zone }).format(d);
+  new Intl.DateTimeFormat("sv-SE", { timeZone: timeZoneAt(d) }).format(d);
 const shift = (s, n) =>
   new Date(Date.parse(s) + 86400000 * n).toISOString().slice(0, 10);
-const clock = (d) =>
+const clock = (d, seconds = false) =>
   isFinite(+d)
     ? new Intl.DateTimeFormat("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
-        timeZone: cfg.zone,
+        second: seconds ? "2-digit" : undefined,
+        hourCycle: "h23",
+        timeZone: timeZoneAt(d),
       }).format(d)
     : "—";
+function nearestCity(lat, lon) {
+  const distance = ([x, y]) =>
+    Math.hypot(x - lat, (y - lon) * Math.cos((lat * Math.PI) / 180)) * 111;
+  return Object.keys(cities)
+    .filter((c) => distance(cities[c]) < 20)
+    .sort((a, b) => distance(cities[a]) - distance(cities[b]))[0];
+}
 function hijri(
   s,
   options = { day: "numeric", month: "long", year: "numeric" },
@@ -87,7 +125,7 @@ function hijri(
     timeZone: "UTC",
   }).format(new Date(s));
 }
-function times(s = date()) {
+function calculated(s = date()) {
   const p =
     cfg.method === "MA"
       ? new adhan.CalculationParameters("Other", 19, 17)
@@ -96,27 +134,46 @@ function times(s = date()) {
   const t = new adhan.PrayerTimes(coords(), new Date(s + "T12:00:00"), p);
   return Object.keys(prayers).map((k, i) => ({ k, i, t: t[k] }));
 }
-function upcoming() {
-  return [...times(), ...times(shift(date(), 1))]
-    .filter((x) => x.k !== "sunrise" && x.t > Date.now())
+function times(s = date()) {
+  return ministryDay(s)?.events || calculated(s);
+}
+function nearby(now) {
+  const today = date(now);
+  return [-1, 0, 1]
+    .flatMap((n) => times(shift(today, n)))
+    .filter((x) => x.k !== "sunrise" && isFinite(+x.t));
+}
+function upcoming(now = new Date()) {
+  return nearby(now)
+    .filter((x) => x.t > now)
     .sort((a, b) => a.t - b.t)[0];
 }
 const duration = (ms) =>
   [3600, 60, 1]
     .map((s, i) =>
-      String(Math.floor(ms / 1000 / s) % (i ? 60 : 100)).padStart(2, "0"),
+      String(
+        Math.floor(Math.ceil(Math.max(0, ms) / 1000) / s) % (i ? 60 : 100),
+      ).padStart(2, "0"),
     )
     .join(":");
 function remind(now = new Date()) {
   const prefs = get("alerts", {});
   const notices = planNotice(now);
-  if (!prefs.prayer && !prefs.morning && !prefs.evening && !notices.length)
+  if (
+    !prefs.audio &&
+    !prefs.prayer &&
+    !prefs.morning &&
+    !prefs.evening &&
+    !notices.length
+  )
     return;
-  const list = prefs.prayer
-    ? times(date(now))
-        .filter((x) => x.k !== "sunrise" && clock(x.t) === clock(now))
-        .map((x) => prayers[x.k])
-    : [];
+  const list =
+    prefs.prayer || prefs.audio
+      ? nearby(now)
+          .filter((x) => Math.floor(+x.t / 60000) === Math.floor(+now / 60000))
+          .map((x) => prayers[x.k])
+      : [];
+  const sound = prefs.audio && list.length;
   for (const [k, n] of [
     ["morning", "أذكار الصباح"],
     ["evening", "أذكار المساء"],
@@ -126,6 +183,7 @@ function remind(now = new Date()) {
   const id = date(now) + clock(now);
   if (!list.length || get("fired", "") === id) return;
   save("fired", id);
+  if (sound) playCall();
   const title = "تذكير • " + list.join("، ");
   toast(title);
   if (window.Notification?.permission === "granted")
@@ -134,4 +192,215 @@ function remind(now = new Date()) {
         r.showNotification(title, { icon: "assets/192.png", tag: id }),
       )
       .catch(() => {});
+}
+
+// Only accept a matching table fetched directly from the Ministry with consent.
+const cityIds = {
+  الرباط: 1,
+  "الدار البيضاء": 58,
+  برشيد: 65,
+  سطات: 61,
+  مراكش: 104,
+  فاس: 81,
+  طنجة: 14,
+  أكادير: 117,
+  وجدة: 31,
+  مكناس: 99,
+  تطوان: 15,
+  العيون: 156,
+};
+const ministryUrl = (id) =>
+  "https://www.habous.gov.ma/prieres/horaire_hijri_2.php" +
+  (id ? "?ville=" + id : "");
+const ministryId = () =>
+  cfg.zone === morocco && Object.hasOwn(cityIds, cfg.city)
+    ? cityIds[cfg.city]
+    : null;
+function readTable(html, city, day) {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const doc = template.content;
+  const option = doc.querySelector("select[name=ville] option[selected]");
+  if (
+    option?.textContent.trim() !== city ||
+    !option.value.endsWith("?ville=" + cityIds[city])
+  )
+    return null;
+  const [lunar, solar] = Array.from(
+    doc.querySelectorAll(".priere-section-month p"),
+    (el) => el.textContent.trim(),
+  );
+  if (
+    !/^[\u0600-\u06FF ]+ 14\d\d$/.test(lunar) ||
+    !solar?.endsWith(day.slice(0, 4))
+  )
+    return null;
+  const months =
+    "يناير فبراير مارس أبريل ماي يونيو يوليوز غشت شتنبر أكتوبر نونبر دجنبر".split(
+      " ",
+    );
+  const names = solar
+    .slice(0, -4)
+    .trim()
+    .split(/\s*\/\s*/);
+  const rows = Array.from(doc.querySelectorAll("#horaire tr"), (r) =>
+    Array.from(r.cells, (c) => c.textContent.trim()),
+  );
+  const header = rows.shift();
+  if (rows.length === 30 && rows[29][1] === "حسب نتيجة المراقبة") rows.pop();
+  if (
+    header?.slice(3).join() !== "الصبح,الشروق,الظهر,العصر,المغرب,العشاء" ||
+    ![29, 30].includes(rows.length)
+  )
+    return null;
+  const first =
+    day.slice(0, 4) +
+    "-" +
+    String(months.indexOf(names[0]) + 1).padStart(2, "0") +
+    "-" +
+    rows[0][2].padStart(2, "0");
+  const days = {};
+  const weekdays = [
+    "الأحد",
+    "الإثنين",
+    "الثلاثاء",
+    "الأربعاء",
+    "الخميس",
+    "الجمعة",
+    "السبت",
+  ];
+  for (const [i, row] of rows.entries()) {
+    const s = shift(first, i);
+    if (
+      row[0].replace(/[إأ]/g, "ا") !==
+        weekdays[new Date(s).getUTCDay()].replace(/[إأ]/g, "ا") ||
+      +row[1] !== i + 1 ||
+      +row[2] !== +s.slice(-2) ||
+      !names.includes(months[+s.slice(5, 7) - 1]) ||
+      row.length !== 9 ||
+      row
+        .slice(3)
+        .some(
+          (v, j) =>
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(v) || (j && v <= row[j + 2]),
+        )
+    )
+      return null;
+    days[s] = { hijri: i + 1 + " " + lunar, values: row.slice(3) };
+  }
+  return days[day] ? days : null;
+}
+function ministryDates() {
+  const id = ministryId();
+  return id && get("habous", false) ? get("table" + id, {}) : {};
+}
+function ministryDay(s) {
+  const id = ministryId();
+  if (
+    !id ||
+    !get("habous", false) ||
+    cfg.method !== "MA" ||
+    Object.values(cfg.offsets).some(Boolean)
+  )
+    return null;
+  const row = ministryDates()[s];
+  if (!row || !Array.isArray(row.values) || row.values.length !== 6)
+    return null;
+  const reference = calculated(s);
+  const events = reference.map(({ k, i, t }) => ({
+    k,
+    i,
+    t: new Date(
+      s +
+        "T" +
+        row.values[i] +
+        ":00" +
+        (timeZoneAt(t) === "UTC" ? "Z" : "+01:00"),
+    ),
+    official: true,
+  }));
+  if (
+    events.some(
+      ({ t, i }) =>
+        !isFinite(+t) ||
+        clock(t) !== row.values[i] ||
+        Math.abs(t - reference[i].t) > 20 * 60000,
+    )
+  )
+    return null;
+  return { events, hijri: row.hijri };
+}
+let checking = false,
+  lastAttempt = "";
+async function syncMinistry(force = false) {
+  const id = ministryId(),
+    today = date(),
+    city = cfg.city,
+    key = id + today;
+  if (
+    !id ||
+    !get("habous", false) ||
+    checking ||
+    !navigator.onLine ||
+    (!force && (lastAttempt === key || get("table" + id, {})[today]))
+  )
+    return;
+  checking = true;
+  lastAttempt = key;
+  const controller = new AbortController(),
+    timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch(ministryUrl(id), {
+      redirect: "error",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw Error();
+    const table = readTable(await response.text(), city, today);
+    if (!table) throw Error();
+    if (get("habous", false)) save("table" + id, table);
+  } catch {
+    if (force) toast("تعذّر جلب جدول مطابق. راجع رابط الوزارة.");
+  } finally {
+    checking = false;
+    clearTimeout(timer);
+    if (["prayer", "home", "calendar"].includes(route)) render();
+  }
+}
+
+// A personal recording stays in the browser. No third-party audio request.
+let player;
+async function recording(file) {
+  const cache = await caches.open("personal-adhan-v1");
+  const key = new URL("local-call", location.href);
+  key.hash = "";
+  if (file === null) return cache.delete(key);
+  if (file) return cache.put(key, new Response(file));
+  return (await cache.match(key))?.blob();
+}
+function stopCall() {
+  if (!player) return;
+  player.pause();
+  URL.revokeObjectURL(player.src);
+  player = null;
+  $("#silence")?.remove();
+}
+async function playCall() {
+  try {
+    const blob = await recording();
+    if (!blob) return toast("اختر ملف الأذان أولًا");
+    stopCall();
+    player = new Audio(URL.createObjectURL(blob));
+    player.onended = stopCall;
+    const stop = document.createElement("button");
+    stop.id = "silence";
+    stop.textContent = "إيقاف الأذان";
+    stop.onclick = stopCall;
+    document.body.append(stop);
+    await player.play();
+  } catch {
+    stopCall();
+    toast("تعذّر التشغيل. جرّب الملف وتحقق من إذن الصوت.");
+  }
 }

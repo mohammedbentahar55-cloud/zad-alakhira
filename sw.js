@@ -1,5 +1,5 @@
 const prefix = "zad:" + self.registration.scope + ":";
-const name = prefix + "6.0.0";
+const name = prefix + "7.0.0";
 const files = [
   "./",
   "index.html",

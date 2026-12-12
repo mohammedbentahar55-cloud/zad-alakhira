@@ -138,7 +138,7 @@ function taskName(r) {
 function planReminder() {
   const time = get(editionKey("khatmahTime"), "");
   return `<details class="planAlert"><summary>التذكير اليومي ${time ? "• " + esc(time) : ""}</summary>
- <form id="planReminder"><label>وقت التذكير • ${esc(cfg.zone)}<input type="time" required name="time" value="${esc(time)}"></label>
+ <form id="planReminder"><label>وقت التذكير • ${esc(zoneLabel())}<input type="time" required name="time" value="${esc(time)}"></label>
  <p>التذكير اختياري عند وجود ورد مستحق. يجب أن تكون الصفحة قيد التشغيل. قد يمنع قفل الشاشة أو تعليق المتصفح وصوله على آيفون وأندرويد. لا توجد تنبيهات مضمونة في الخلفية.</p>
  ${row('<button class="primary">حفظ التذكير</button>' + (time ? btn("stopPlan", "إيقاف", "x") : ""))}</form></details>`;
 }

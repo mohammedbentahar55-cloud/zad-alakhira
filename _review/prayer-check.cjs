@@ -20,6 +20,11 @@ for(const [city,[lat,lon]] of Object.entries(cities)){
  collect[city]=deltas(json.days)
  if(c.id===58)collect.archive=deltas(Object.fromEntries(rows.map((v,i)=>[shift('2026-09-13',i),v])))
 }
+const comparisons=Object.entries(collect).filter(([city])=>city!=='archive').flatMap(([,rows])=>rows)
+console.log(comparisons.length,Object.keys(prayers).map((k,i)=>{
+ const v=comparisons.map(r=>r[i+1])
+ return [k,Math.min(...v),Math.max(...v),(v.reduce((a,b)=>a+Math.abs(b),0)/v.length).toFixed(2)]
+}))
 for(const [city,rows] of Object.entries(collect)){
  console.log(city,rows.length,rows[0][0],rows.at(-1)[0],Object.keys(prayers).map((_,i)=>{
  const values=rows.map(r=>r[i+1]).sort((a,b)=>a-b)
