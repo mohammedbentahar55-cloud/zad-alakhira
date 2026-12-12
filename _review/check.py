@@ -7,8 +7,9 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 files = {k: (root / 'data' / (k + '.json')).read_bytes()
-         for k in ('quran', 'hisn', 'index', 'warsh')}
+         for k in ('quran', 'hisn', 'index', 'warsh', 'divisions')}
 hashes = {k: sha256(b).hexdigest() for k, b in files.items()}
+assert hashes['divisions']=='4ad1f375e3c4217eecc56fd8186c1889ac57188276c9cd2ebba1915d5f22991d'
 w = json.loads(files['warsh'])['surahs']
 assert len(w)==114 and sum(map(len,w))==6214
 assert hashes['warsh']=='f587d8d7a239a60e13b9e9241f978d4f1acc4fa657569ab93e80579855eff73a'

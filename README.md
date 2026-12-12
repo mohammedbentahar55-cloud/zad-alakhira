@@ -30,7 +30,7 @@
 
 No scheduled operations. Keep relative paths for Pages. Bump the cache version for every deployment. The service worker removes only caches under its own scope prefix. The previous live project's app.js, style.css, icon.svg and README.txt remain as unused historical files. The earlier draft's editor and publishing catalog were retired. Tests and review screenshots are under _review.
 
-For the development-only browser regression suite, serve the parent directory on 127.0.0.1 port 8080 with the checkout named zad-alakhira. With Python Playwright installed, set CHROMIUM to the Chromium executable and AXE_PATH to a local axe-core axe.min.js, then run `python3 _review/browser.py`. The suite uses simulated coordinates and heading data. No test libraries ship in the app.
+For the development-only browser regression suite, serve the repository directory on 127.0.0.1 port 8772. With Python Playwright installed, set CHROMIUM to the Chromium executable and AXE_PATH to a local axe-core axe.min.js, then run `python3 _review/browser.py`. The suite uses simulated coordinates and heading data. No test libraries ship in the app.
 
 ## النسخة الجديدة
 
@@ -43,3 +43,11 @@ For the development-only browser regression suite, serve the parent directory on
 The preview ZIP in _review is for local use only. Extract and open Zadona.html in a desktop browser. It embeds the review data for inspection without a server. Use HTTPS or localhost for the service worker, installation, permissions and sensor checks. No routine publishing is needed. See SOURCES.md for the pending rights and update obligations.
 
 If local HTML is blocked by the browser, run `python3 -m http.server 8765 --bind 127.0.0.1` inside the extracted preview folder and visit http://127.0.0.1:8765/Zadona.html . Keep the server running while using this option. The full app, rather than the single-file preview, includes the service worker. No remote preview site is deployed.
+
+## قارئ القرآن
+
+من «القرآن الكريم» اختر «صفحات المصحف» أو «آية بآية». يمكنك فتح السورة والجزء والحزب والصفحة أو البحث باسم السورة ونص الآية. يعرض وضع الصفحات حدود الصفحات المعتمدة للرواية المختارة، مع أسطر تتكيف مع عرض الشاشة وحجم الخط. اضغط رقم الآية لحفظها. اختر «الخط» لتغيير الحجم وتشغيل الوضع الليلي. عند تعذّر ملء الشاشة في المتصفح يخفي التطبيق عناصر التنقل ليتيح القراءة المركزة. استخدم «خروج» للعودة.
+
+تُحفظ آخر آية والصفحة لكل رواية بشكل مستقل. في ورش تستمر أربع آيات عبر صفحتين، ويظهر رقم الآية عند نهايتها فقط. راجع SOURCES.md لاختلاف الطبعات. تشمل المراجعة البشرية ملف data/divisions.json.
+
+Reader QA uses port 8772. From the repository root run `python3 -m http.server 8772 --bind 127.0.0.1`, then `python3 _review/reader.py`, `python3 _review/editions.py` and the browser suite with AXE_PATH. Each test uses a fresh local browser profile.

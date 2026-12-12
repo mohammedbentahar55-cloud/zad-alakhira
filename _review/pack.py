@@ -11,11 +11,11 @@ html=re.sub(r'<link [^>]+>', '', html)
 html=html[:html.index('<script src=')]
 css=re.sub(r'url\((assets/[^)]+)\)',lambda m:'url('+uri(m[1],'font/woff2' if m[1].endswith('woff2') else 'image/svg+xml')+')',read('zad.css'))
 html=html.replace('<header>', '<style>'+css+'</style>'+read('assets/icons.svg').replace('<svg ','<svg style="display:none" ',1)+'<header>')
-scripts=[read(s).replace('location.protocol === "file:"',"true") for s in ['assets/adhan.js','time.js','welcome.js']]
+scripts=[read(s).replace('location.protocol === "file:"',"true") for s in ['assets/adhan.js','time.js','welcome.js','reader.js']]
 js=read('zad.js')
 begin=js.index('const review =')
 end=js.index('    hafs = datasets')
-data=[json.loads(read('data/'+s+'.json')) for s in ('quran','hisn','index','warsh')]
+data=[json.loads(read('data/'+s+'.json')) for s in ('quran','hisn','index','warsh','divisions')]
 js=js[:begin]+'''const review=true;
 async function start(){
  if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname))throw Error("Open the downloaded file locally");

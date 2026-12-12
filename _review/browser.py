@@ -6,7 +6,7 @@ with sync_playwright() as p:
  t=ctx.new_page();t.set_default_timeout(4000)
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
- url='http://127.0.0.1:8080/zad-alakhira/'
+ url='http://127.0.0.1:8772/'
  t.goto(url+'?review')
  t.wait_for_selector('#left')
  t.click('dialog [data-do=skip]') if t.locator('dialog').count() else None
@@ -19,7 +19,7 @@ with sync_playwright() as p:
  check('Array.from({length:365},(_,i)=>i+1).every(n=>Array.from({length:n},(_,i)=>portion(i,n)[2]).reduce((a,b)=>a+b)===6236)')
  go('plan');t.fill('[name=days]','45');t.click('#planner button');t.click('[data-do^=finish]');check('get("plan").done[0]===0')
  t.select_option('#portion','44');t.wait_for_function("arg==='44'");check("document.body.textContent.includes('الناس')")
- go('quran');t.fill('#filter','البقرة');assert t.locator('#results a:visible').count()==1
+ go('quran');t.fill('#filter','البقرة');assert t.locator('#results a:visible').first.inner_text().strip()=='البقرة'
  t.locator('#results a:visible').click();t.wait_for_selector('#a286')
  t.select_option('#jump','255');t.wait_for_timeout(500)
  check("position()==='2:255'")

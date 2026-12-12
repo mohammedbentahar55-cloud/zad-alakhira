@@ -133,7 +133,7 @@ function home() {
  ]
    .map(
      ([k, n, sub]) =>
-       `<a href="#${k === "quran" && get(editionKey("position"), null) ? address(position()) : k}"><i>${icon(pages[k][1])}</i><div>${n}<small>${sub}</small></div>${icon("chevron-left")}</a>`,
+       `<a href="#${k === "quran" && get(editionKey("position"), null) ? resume() : k}"><i>${icon(pages[k][1])}</i><div>${n}<small>${sub}</small></div>${icon("chevron-left")}</a>`,
    )
    .join("")}</div>
  <h2>أدواتي اليومية</h2>${grid(tools)}
@@ -170,9 +170,11 @@ function track() {
   observer?.disconnect();
   const target = $("#a" + (+part || 1)) || $(".ayah");
   if (!target) return;
-  target.scrollIntoView();
+  if (target === $(".ayah")) $(".readingBar").scrollIntoView();
+  else target.scrollIntoView();
   const record = (el) => {
     save(editionKey("position"), arg + ":" + el.id.slice(1));
+    save(editionKey("lastPage"), 0);
     $("#jump").value = el.id.slice(1);
   };
   record(target);
@@ -457,7 +459,7 @@ function page() {
         editions() +
         row(
           link(
-            address(position()),
+            resume(),
             "متابعة • " + label(position()),
             "book-open",
             "primary",
@@ -466,24 +468,10 @@ function page() {
             link("plan", "ختمتي", "book-marked"),
         ) +
         source +
-        searchList(
-          chapters.map((c, i) =>
-            link(
-              "read/" + (i + 1) + "/1",
-              num(i + 1) +
-                " • " +
-                c.name +
-                " <small>" +
-                num(c.verses.length) +
-                " آية</small>",
-              "chevron-left",
-              "item",
-            ),
-          ),
-        )
+        directory()
       );
     case "read":
-      return reader();
+      return controls() + (isPage() ? pageReader() : reader());
     case "saved":
       return (
         get(editionKey("marks"), [])
@@ -534,17 +522,22 @@ function render() {
   main.innerHTML =
     (route === "home"
       ? home()
-      : `<article class="${route === "read" ? "reader" : ""}">${link("home", "الرئيسية", "arrow-right")}<h1>${title}</h1>${page()}</article>`) +
+      : `<article class="${route === "read" ? (isPage() ? "reader paged" : "reader") : ""}">${link("home", "الرئيسية", "arrow-right")}<h1>${title}</h1>${page()}</article>`) +
     (review
       ? '<small class="review">معاينة محلية • البيانات بانتظار المراجعة البشرية</small>'
       : "");
   document.title = title + " | زادنا للآخرة";
   main.focus();
   scrollTo(0, 0);
-  if (route === "read") track();
+  if (route === "read" && chapters.length) isPage() ? trackPage() : track();
+  else if (document.body.classList.contains("focused")) focusRead(false);
   if (route === "install") cacheStatus();
 }
 function theme() {
+  document.documentElement.style.setProperty(
+    "--scriptSize",
+    get("readerSize", 31) + "px",
+  );
   document.documentElement.style.fontSize = get("size", 18) + "px";
   document.body.classList.toggle("dark", get("dark", false));
 }
@@ -632,6 +625,7 @@ main.oninput = ({ target: t }) => {
     save("size", +t.value);
     theme();
   }
+  if (t.id === "filter" && route === "quran") return findText(t.value);
   if (t.id === "filter")
     for (const el of $("#results").children)
       el.hidden = !normalize(el.textContent).includes(normalize(t.value));
@@ -757,7 +751,7 @@ async function start() {
   const release = await json("review.json");
   if (review || (release.reviewer && release.date && release.sha256)) {
     const datasets = await Promise.all(
-      ["quran", "hisn", "index", "warsh"].map(async (k) => {
+      ["quran", "hisn", "index", "warsh", "divisions"].map(async (k) => {
         const res = await fetch("data/" + k + ".json"),
           bytes = await res.arrayBuffer();
         const hash = Array.from(
@@ -771,6 +765,7 @@ async function start() {
     );
     hafs = datasets[0].chapters;
     warsh = datasets[3];
+    divisions = datasets[4];
     hisn = datasets[1];
     guide = datasets[2];
   }

@@ -80,7 +80,11 @@ summary {
   color: inherit;
   cursor: pointer;
   text-decoration: none;
-  transition: 0.2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
   font-weight: bold;
   min-height: 44px;
 }
@@ -1045,5 +1049,231 @@ nav a {
   .introArt img {
     width: 70px;
     height: 70px;
+  }
+}
+.bookModes,
+.browse,
+.readingBar,
+.folio,
+#readOptions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-content: space-between;
+}
+.bookModes,
+.browse {
+  background: var(--wash);
+  border-radius: 17px;
+  padding: 4px;
+  margin: 0.55rem 0;
+}
+.bookModes button,
+.browse button,
+.readingBar button,
+.folio a,
+.readingBar a {
+  font-size: min(0.95rem, 4vw);
+  gap: 0.3rem;
+  margin: 0;
+  flex: 1;
+  padding: 0.35rem 0.25rem;
+  border: none;
+  white-space: nowrap;
+  justify-content: center;
+  background: transparent;
+  color: var(--ink);
+}
+.bookModes button[aria-pressed="true"],
+.browse button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: 0 2px 6px #15372415;
+  color: var(--accent);
+}
+.verseHit {
+  display: block;
+  font-weight: 400;
+}
+.verseHit bdi {
+  font: 1.3rem/2 A;
+}
+.readingBar {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 3;
+  padding: 0.3rem 0;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.readingBar button,
+.readingBar a {
+  color: var(--accent);
+  font-weight: bold;
+  background: var(--wash);
+  border-radius: 12px;
+}
+#readOptions {
+  width: 100%;
+  padding: 0.35rem;
+}
+#readOptions label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 3;
+  white-space: nowrap;
+}
+#readerSize {
+  padding: 0;
+  width: 60%;
+}
+.reader .toolbar {
+  position: static;
+}
+.reader .ayah p {
+  font-size: var(--scriptSize);
+  overflow-wrap: normal;
+}
+.reader.paged {
+  padding: 1rem;
+  margin-bottom: 15vh;
+}
+.leaf {
+  background: linear-gradient(112deg, #fff9e9, #fffef9 52%, #fff9e9);
+  border: 1px solid #ddb66b;
+  outline: 1px solid #ddb66ba6;
+  outline-offset: -6px;
+  margin: 1rem auto;
+  padding: 1.05rem 1.4rem;
+  border-radius: 18px;
+  max-width: 760px;
+  color: #203c2c;
+}
+.dark .leaf {
+  background: #222535;
+  color: #fff9e9;
+}
+.folio small {
+  color: inherit;
+  font-weight: bold;
+}
+.folio.bottom {
+  margin-top: 0.8rem;
+  border-top: 1px solid #ddb66b;
+  gap: 0.25rem;
+}
+.folio label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: min(0.8rem, 3.5vw);
+}
+.folio select {
+  padding: 0.3rem;
+  width: auto;
+}
+.folio a {
+  font-size: min(0.85rem, 3.55vw);
+}
+.scripture {
+  font:
+    var(--scriptSize)/2.14 A,
+    serif;
+  text-align: justify;
+  text-align-last: center;
+  direction: rtl;
+  overflow-wrap: normal;
+}
+.scripture h2 {
+  font: 1.55rem/1.9 A;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #ddb66b31, transparent);
+  border-block: 1px solid #ddb66b80;
+  color: var(--accent);
+}
+.segment {
+  scroll-margin-top: 84px;
+  overflow-wrap: normal;
+}
+.scripture .medal {
+  display: inline-grid;
+  vertical-align: middle;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  min-height: 0;
+  line-height: 1;
+  padding: 0;
+  margin: 0 0.14em;
+  box-shadow: 0 0 0 2px #ddb66b55;
+  border-radius: 50%;
+  border: 1px solid #bc9241;
+  background: transparent;
+  color: inherit;
+  font: 0.7em A;
+}
+.scripture .medal[aria-pressed="true"] {
+  background: #ddb66b;
+  color: #123f19;
+}
+.focused header,
+.focused .reader > a,
+.focused .reader > h1,
+.focused .review,
+.focused .reader > .source,
+.focused .reader > small,
+.focused .toolbar {
+  display: none;
+}
+.focused main,
+.focused .reader {
+  padding-top: 0;
+  border: none;
+}
+.focused main {
+  width: min(100%, 920px);
+}
+.focused .reader {
+  border-radius: 0;
+}
+.focused {
+  background: var(--paper);
+}
+@media (max-width: 640px) {
+  .readingBar {
+    gap: 4px;
+  }
+  .readingBar svg,
+  .folio svg {
+    display: none;
+  }
+  .reader.paged {
+    padding: 0.35rem;
+  }
+  .leaf {
+    padding: 0.85rem 0.78rem;
+  }
+  .folio label {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .reader .ayah p,
+  .scripture {
+    font-size: min(var(--scriptSize), 11.5vw);
+  }
+}
+@media (max-width: 420px) {
+  .bookModes svg {
+    display: none;
+  }
+  .browse,
+  .bookModes {
+    gap: 3px;
+  }
+  .readingBar a,
+  .readingBar button {
+    font-size: min(0.85rem, 3.7vw);
+    padding-inline: 0.15rem;
   }
 }

@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     errors = []
     t.on("pageerror",lambda e:errors.append(str(e)))
     t.set_default_timeout(5000)
-    t.goto(os.environ.get("URL","http://127.0.0.1:8080/zad-alakhira/?review"))
+    t.goto(os.environ.get("URL","http://127.0.0.1:8772/?review"))
     t.wait_for_selector("dialog")
     t.evaluate("document.fonts.ready")
     if os.environ.get("CAPTURE"):
