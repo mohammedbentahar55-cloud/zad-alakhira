@@ -1,34 +1,33 @@
-# zad-alakhira
-زاد الآخرة - تطبيق إسلامي
+# زادنا للآخرة • Zadona Lilakhira
 
-## زادنا للآخرة • نسخة المراجعة
+تطبيق أدوات إسلامية عربي يعمل من ملفات ثابتة. لا حسابات ولا إعلانات ولا إدارة يومية. تبقى البيانات الشخصية على الجهاز. لا حاجة لمفاتيح أو خادم تطبيقات أو بناء عند النشر.
 
-لا تنشر هذا الفرع مباشرة. لا يتضمن التطبيق العام حاليًا أي مادة دينية معتمدة. الصور والمواد في مجلد المراجعة للتدقيق فقط.
+## المعاينة المحلية
 
-من داخل المجلد شغّل `python3 -m http.server 8080 --bind 127.0.0.1` ثم افتح:
+من مجلد المستودع شغّل `python3 -m http.server 8080 --bind 127.0.0.1`. افتح [المعاينة](http://127.0.0.1:8080/?review) لمراجعة البيانات أو [النسخة العادية](http://127.0.0.1:8080/) لفحص حجب البيانات غير المعتمدة. الصور في مجلد _review. لا تعمل الخدمة الخلفية عبر فتح ملف HTML مباشرة.
 
-- [الواجهة العامة المحلية](http://127.0.0.1:8080/)
-- [معاينة المسودات المحلية](http://127.0.0.1:8080/?review) — المشاركة معطلة.
-- [محرّر المسودات](http://127.0.0.1:8080/editor.html)
+## مراجعة واحدة قبل الإصدار
 
-على آيفون افتح رابط الموقع الآمن في سفاري، ثم مشاركة ← إضافة إلى الشاشة الرئيسية. على أندرويد اختر تثبيت التطبيق من قائمة كروم. على الحاسوب استخدم زر التثبيت في كروم أو إيدج. افتح التطبيق مرة كاملة مع الاتصال. انتظر اكتمال التخزين قبل فصل الشبكة. قد يحذف النظام الملفات عند نقص المساحة.
+1. يراجع مختص البيانات ومصادرها وحقوق استخدامها في [SOURCES.md](SOURCES.md)، ويطابق الآيات وأسماء السور بالرسم المعتمد، والأذكار والأبواب بالمصدر، وأدلة الأسماء والاختيارات الموضوعية. النص القرآني برواية حفص. لا تنشر قبل الاعتماد.
+2. نفّذ `python3 _review/check.py` للتحقق من البنية واستخراج البصمات. هذا فحص تقني ولا يمنح الموافقة.
+3. بعد موافقة بشرية موثقة فقط، ضع اسم المراجع أو معرّفه في reviewer وتاريخ الاعتماد بصيغة YYYY-MM-DD في date وانسخ كائن البصمات إلى sha256 في review.json. ارفع رقم النسخة في sw.js ثم نفّذ `python3 _review/check.py --release`. يلزم اعتماد جديد عند تغيير مجموعة البيانات. لا مراجعات يومية.
+4. راجع طلب الدمج واحصل على موافقة المالك قبل الدمج في main. استخدم GitHub Pages من جذر الفرع الرئيسي. لا تنشر فرع المراجعة. آلية الحجب داخل الواجهة لا تخفي الملفات الخام في المستودع العام ولا تثبت هوية المراجع. استعمل مراجعة طلبات الدمج للتحقق من الموافقة.
 
-## سير العمل من الهاتف
+## الاستخدام
 
-1. افتح editor.html من الموقع بعد اعتماده. اختر القسم، وأدخل النص ومصدره الدقيق، ثم انسخ المسودة. لا يحفظها المحرر بعد إغلاقه.
-2. في فرع جديد على GitHub عدّل _review/drafts.json. ألصق المسودة قبل القوس الأخير مع فاصلة بين العناصر. افتح طلب مراجعة. المستودع عام، فلا تضع فيه معلومات خاصة.
-3. يطابق مراجع بشري النص بالمصحف أو المصدر المعتمد ويتحقق من التخريج والمعنى والشرح والدليل والترخيص. عند تعذر ذلك تبقى المسودة معلّقة. راجع كل تعديل من جديد.
-4. بعد الاعتماد فقط، انقل العنصر إلى catalog.json واضبط status على approved وأضف reviewedBy باسم المراجع و reviewedOn بتاريخ الاعتماد YYYY-MM-DD. لا تعتمد على هذه الحقول وحدها، فهي ليست تحققًا من هوية المراجِع. اطلب موافقة المالك قبل الدمج.
-5. ارفع رقم النسخة في sw.js مع كل تغيير. أغلق جميع النوافذ ثم افتح التطبيق لتفعيل التحديث. للنشر بعد الموافقة فقط استخدم GitHub Pages من جذر الفرع الرئيسي. لا حاجة لبناء أو مفاتيح. لا تُفعّل أي خدمة مدفوعة.
-6. ضع الروابط الرسمية الآمنة في channels.json. لدعم مادة مرخّصة أضف مسارًا مثل media/story.mp3 أو media/story.mp4 أو media/book.pdf إلى حقل audio أو video أو book. استخدم أسماء لاتينية بلا مسافات. تحقق من الحقوق وخلو الصوت من الموسيقى وأرفق النص في body. التنزيل يحفظ الملف في ملفات الجهاز. لا توجد ملفات وسائط أو كتب مضمّنة الآن.
+- من اسم الموقع اختر المدينة أو الإحداثيات أو اطلب تحديد الموقع ثم احفظ. الرباط مثال افتراضي. أعد التحديد بعد السفر. الموقع ليس تتبعًا مستمرًا. استخدم منطقة Africa/Casablanca للمغرب وحدّث جهازك لتحديث بيانات الساعة. يمكن تعديل كل وقت حتى ٦٠ دقيقة في الاتجاهين. راجع وزارة الأوقاف، خاصة عند تغيير الساعة وفي رمضان. الحساب يستخدم ظلًا واحدًا للعصر. طريقة أم القرى تستخدم ٩٠ دقيقة للعشاء دون تعديل تلقائي لرمضان. قد تتعذر الحسابات في المناطق القطبية.
+- القبلة بالدرجات من الشمال الحقيقي. لا تستعمل قراءة نسبية للبوصلة. يلزم اتصال آمن وإذن ومستشعر يدعم الاتجاه المطلق. على آيفون قد يظهر طلب إذن الحركة، وعلى أندرويد قد يغيب المستشعر. استخدم الهاتف في الوضع الرأسي مسطحًا. التشويش والمعايرة والانحراف المغناطيسي قد تسبب أخطاء. يبقى الاتجاه الرقمي متاحًا دون مستشعر.
+- الختمة من يوم إلى ٣٦٥ يومًا بحسب عدد الآيات لا الصفحات. يبدأ الورد من الآية المحددة وينتهي عند آخر آية في الحصة. يُسجّل الإتمام يدويًا. التقويم وفق أم القرى في المتصفح ويختلف أحيانًا عن إعلان الرؤية المحلي. لا يحدد مواعيد الأعياد رسميًا.
+- التذكيرات اختيارية أثناء تشغيل الصفحة في دقيقة التذكير فقط. لا توجد خدمة دفع أو جدولة على مستوى النظام أو أذان في الخلفية. قد تتوقف المؤقتات بمجرد إخفاء التطبيق أو إغلاقه أو قفل الجهاز. على آيفون قد تتطلب إشعارات النظام تطبيقًا مثبتًا وإصدارًا داعمًا وإذنًا. أندرويد قد يقيّد الخلفية لتوفير الطاقة. استخدم منبه النظام إذا كان التنبيه ضروريًا.
 
-## الخصوصية
+## التثبيت والخصوصية
 
-المذكرات والمهام والتفضيلات محلية وغير مشفرة. مسح بيانات الموقع يزيلها. تطبيقات النطاق نفسه تشترك في أصل التخزين على GitHub Pages. تجنّب الأجهزة المشتركة والبيانات الحساسة. لا توجد تحليلات أو حسابات. التذكيرات تعتمد على عمل الصفحة وقد تتأخر في الخلفية. تاريخ أم القرى المعروض تقديري حسب المتصفح.
+افتح رابط HTTPS في سفاري على آيفون ثم مشاركة ← إضافة إلى الشاشة الرئيسية. في كروم على أندرويد اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. على الحاسوب استخدم زر التثبيت في كروم أو إيدج. انتظر اكتمال التحميل الأول وأعد الفتح قبل فصل الشبكة. الحسابات والقراءة والبحث تعمل محليًا. تحديد الموقع قد يحتاج إلى الشبكة. الروابط الخارجية تحتاج اتصالًا. بعد التحديث أغلق جميع نوافذ التطبيق وأعد الفتح.
 
-## Engineering notes
+التخزين محلي وغير مشفر. يستطيع مستخدم الجهاز أو تطبيق آخر على النطاق نفسه الوصول إليه. مسح بيانات الموقع أو ضغط التخزين قد يزيل التقدم والملفات. لا تجمع الواجهة بيانات تحليلية. مزود الموقع أو خدمة تحديد الموقع في الجهاز يخضعان لسياساتهما.
 
-- Static HTML/CSS/JS. Relative paths support /zad-alakhira/. Original app.js, style.css, icon.svg and README.txt remain as legacy references. The old saved IDs are preserved, and only matching approved records can appear. The ZIP supplied the unchanged logo and PNG icons. Local fonts are Amiri and Tajawal via Fontsource. Lucide symbols and licenses are in assets/.
-- Draft text was extracted from [quran-json 3.1.2](https://cdn.jsdelivr.net/npm/quran-json@3.1.2/dist/quran.json), [Arabic Sahih al-Bukhari](https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-bukhari.json), and checked against [Ibn Kathir](https://github.com/spa5k/tafsir_api/tree/main/tafsir/ar-tafsir-ibn-kathir) for 94:5–8, 42:19 and 59:23. See each draft for passage IDs. Editorial questions, explanations, labels and selections require independent review. Verify text edition and reuse rights before release. No automatic publication. Keep draft files outside the released catalog. An underscore directory is not a security boundary.
-- Use unique alphanumeric IDs, an array of section keys from zad.js, title, body, note, source and HTTPS url. For quizzes supply choices and zero-based answer. For heart supply space-separated tags. For daily rotation use short verses under 85 characters with a reflection. Never include personal notes in content files.
-- Test locally from the parent directory at /zad-alakhira/. Check keyboard focus, 320–1370 px widths and largest text. In ?review open a verse, save it, search without diacritics, answer a quiz and increment the counter. Change a checklist and journal entry, reload and test another date. After worker activation reload once online then switch offline and reopen saved items. Verify / without ?review excludes drafts. Check manifest and worker scope, test updates with existing tabs closed and run device install tests before release.
+## Maintenance
+
+No scheduled operations. Keep relative paths for Pages. Bump the cache version for every deployment. The service worker removes only caches under its own scope prefix. The previous live project's app.js, style.css, icon.svg and README.txt remain as unused historical files. The earlier draft's editor and publishing catalog were retired. Tests and review screenshots are under _review.
+
+For the development-only browser regression suite, serve the parent directory on 127.0.0.1 port 8080 with the checkout named zad-alakhira. With Python Playwright installed, set CHROMIUM to the Chromium executable and AXE_PATH to a local axe-core axe.min.js, then run `python3 _review/browser.py`. The suite uses simulated coordinates and heading data. No test libraries ship in the app.

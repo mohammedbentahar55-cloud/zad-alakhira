@@ -1,36 +1,32 @@
-"""Run with python3 _review/check.py from the repository root. Human approval is separate."""
+"""Offline release checks. No changes to review.json are made."""
 from pathlib import Path
 from datetime import date
+from hashlib import sha256
 import json
-import re
+import sys
 
-
-def read(path):
-    return json.loads(Path(path).read_text(encoding='utf8'))
-
-
-seen = set()
-for path in ['catalog.json', '_review/drafts.json']:
-    for item in read(path):
-        code = item['id']
-        assert re.fullmatch('[A-Za-z0-9]+', code) and code not in seen, code
-        seen.add(code)
-        assert item['sections'] and all(k in 'verse hadith dua names heart story quiz library morning evening'.split() for k in item['sections']), code
-        assert all(item[k].strip() for k in ['source', 'title', 'body']), code
-        assert item['url'].startswith('https://'), code
-        if path == 'catalog.json':
-            assert item['status'] == 'approved' and item['reviewedBy'].strip(), code
-            date.fromisoformat(item['reviewedOn'])
-        else:
-            assert item['status'] == 'pending', code
-        if 'quiz' in item['sections']:
-            assert 0 <= item['answer'] < len(item['choices']) and len(set(item['choices'])) >= 2, code
-        if 'heart' in item['sections']:
-            assert item['tags'].strip(), code
-        for field in ['book', 'video', 'audio']:
-            if field in item:
-                assert re.fullmatch(r'media/[\w-]+\.\w+', item[field]) and Path(item[field]).is_file(), code
-for icon in read('manifest.json')['icons']:
-    png = Path(icon['src']).read_bytes()
+root = Path(__file__).resolve().parents[1]
+files = {k: (root / 'data' / (k + '.json')).read_bytes()
+         for k in ('quran', 'hisn', 'index')}
+hashes = {k: sha256(b).hexdigest() for k, b in files.items()}
+q = json.loads(files['quran'])['chapters']
+h = json.loads(files['hisn'])
+g = json.loads(files['index'])
+assert len(q) == 114 and sum(len(x['verses']) for x in q) == 6236
+assert hashes['quran'] == '0bc0d21fb34ce59c471482bbdf13a5715679b54f907df2182c46c5687bc91745'
+assert len(h) == len(set(x['id'] for x in h)) == 293
+assert all(x['section'] and x['text'] for x in h)
+for key in ('morning','evening'):
+    assert set(g[key]) <= {x['id'] for x in h if x['section']=='أذكار الصباح والمساء'}
+for r in [*g['names'].values(), *sum(g['heart'].values(),[])]:
+    s,v = map(int, r.split(':'))
+    assert 1 <= s <= 114 and 1 <= v <= len(q[s-1]['verses'])
+for icon in json.loads((root/'manifest.json').read_text())['icons']:
+    png = (root / icon['src']).read_bytes()
     assert icon['sizes'] == 'x'.join(str(int.from_bytes(png[i:i+4], 'big')) for i in [16, 20])
-print(len(seen), 'records checked for structure only')
+print(json.dumps(hashes, indent=2))
+if '--release' in sys.argv:
+    approval = json.loads((root/'review.json').read_text())
+    if not approval['reviewer'].strip() or not approval['date'] or hashes != approval['sha256']:
+        sys.exit('BLOCKED: human approval missing or stale')
+    date.fromisoformat(approval['date'])

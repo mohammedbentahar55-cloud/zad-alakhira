@@ -1,34 +1,4 @@
-const $ = (s) => document.querySelector(s),
-  main = $("main");
-const sections = {
-  verse: ["وقفة مع آية", "book-open", "تفسير وتدبّر"],
-  hadith: ["وقفة مع حديث", "messages-square", "من السنة النبوية"],
-  dua: ["وقفة مع دعاء", "hand-heart", "من القرآن والسنة"],
-  names: ["أسماء الله الحسنى", "flower-2", "معانٍ وتأملات"],
-  heart: ["دواء القلوب", "heart-pulse", "اختر ما تشعر به"],
-  daily: ["زادي اليومي", "circle-check-big", "متابعة أعمال اليوم"],
-  journal: ["حاسب نفسك", "notebook-pen", "مساحة خاصة للتأمل"],
-  story: ["قصص وعبر", "scroll-text", "من سير الأنبياء والصحابة"],
-  quiz: ["اختبر معرفتك بدينك", "brain", "أسئلة مع الشرح"],
-  library: ["مكتبة زادنا", "library-big", "فوائد من الكتب"],
-  morning: ["أذكار الصباح", "sunrise"],
-  evening: ["أذكار المساء", "sunset"],
-  counter: ["المسبحة", "circle-dot"],
-};
-const nav = {
-  home: ["الرئيسية", "house"],
-  all: ["الأقسام", "layout-grid"],
-  daily: sections.daily,
-  saved: ["المحفوظات", "bookmark"],
-};
-const habits = [
-  "قراءة القرآن",
-  "الصلاة",
-  "الأذكار",
-  "الصدقة",
-  "الاستغفار",
-  "صلة الرحم",
-];
+const main = $("main");
 const icon = (n) =>
   `<svg aria-hidden="true"><use href="assets/icons.svg#${n}"/></svg>`;
 const esc = (s) =>
@@ -37,343 +7,609 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll('"', "&quot;");
 const link = (k, n, i, c = "") =>
-  `<a class="${c}" href="#${k}">${icon(i)}${n}</a>`;
-const btn = (a, i, n = "", label = n, on = false) =>
-  `<button data-action="${a}" aria-label="${esc(label)}" class="${on ? "on" : ""}">${icon(i)}${n}</button>`;
-const date = (d = new Date()) =>
-  [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-");
-let timer;
-function toast(t) {
-  $("#toast").textContent = t;
-  clearTimeout(timer);
-  timer = setTimeout(() => ($("#toast").textContent = ""), 3500);
-}
-const key = (k) =>
-  preview && ["bookmark", "heart"].includes(k)
-    ? "review:" + k
-    : k === "bookmark"
-      ? "zad-alakhira-favorites"
-      : "zad:" + k;
-function get(k, f) {
-  try {
-    return JSON.parse(localStorage.getItem(key(k))) ?? f;
-  } catch {
-    return f;
-  }
-}
-function save(k, v) {
-  try {
-    localStorage.setItem(key(k), JSON.stringify(v));
-    return true;
-  } catch {
-    toast("تعذّر الحفظ على جهازك");
-    return false;
-  }
-}
-let data = [],
-  channels = {},
-  route,
-  id,
-  day = date();
-const preview =
-  ["localhost", "127.0.0.1"].includes(location.hostname) &&
-  new URLSearchParams(location.search).has("review");
-const records = (k) => data.filter((x) => x.sections.includes(k));
-const tasks = (d) => get("tasks" + d, []);
-const digits = (n) => n.toLocaleString("ar-EG");
-const tools = ["morning", "evening", "counter", "journal"];
-function grid(keys, small = false) {
-  return `<div class="grid ${small ? "quick" : ""}">${keys
-    .map((k) => {
-      const [n, i, sub] = sections[k];
-      return `<a href="#${k}" class="${k}"><i>${icon(i)}</i><div>${n}${small ? "" : "<small>" + sub + "</small>"}</div>${icon("chevron-left")}</a>`;
-    })
-    .join("")}</div>`;
-}
-function controls(x) {
-  return (
-    ["bookmark", "heart"]
-      .map((k, j) =>
-        btn(
-          k + "-" + x.id,
-          k,
-          "",
-          j ? "المفضلة" : "حفظ",
-          get(k, []).includes(x.id),
-        ),
-      )
-      .join("") + (preview ? "" : btn("share-" + x.id, "share-2", "", "مشاركة"))
-  );
-}
-const empty = "المحتوى قيد المراجعة العلمية.";
-function home() {
-  const verses = records("verse").filter((x) => x.body.length < 85);
-  const x = verses[Math.floor(Date.parse(date()) / 86400000) % verses.length];
-  const today = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format();
-  return `<section class="hero"><div class="row"><b>${icon("book-open")} آية اليوم</b><span>${icon("calendar-days")} ${today}</span></div>
- <h1>${x ? "﴿ " + esc(x.body) + " ﴾" : "زادنا للآخرة"}</h1>
- <p>${x ? esc(x.source) : empty}</p><div class="row">${x ? link("read/" + x.id, "تدبّر الآية", "feather", "primary") + controls(x) : link("daily", "زادي اليومي", "circle-check-big", "primary")}</div></section>
- ${grid(tools, true)}<div class="row heading"><h2>أقسام التطبيق</h2>${link("all", "عرض الكل", "chevron-left")}</div>${grid(Object.keys(sections).slice(0, 10))}`;
-}
-const list = (xs) =>
-  xs
-    .map((x) => link("read/" + x.id, esc(x.title), "chevron-left", "item"))
-    .join("") || `<p>${empty}</p>`;
-const normalize = (s) =>
-  s
+  `<a class="${c}" href="#${k}">${i ? icon(i) : ""}${n}</a>`;
+const btn = (k, n, i = "check", c = "") =>
+  `<button type="button" data-do="${k}" class="${c}">${icon(i)}${n}</button>`;
+const num = (n) => n.toLocaleString("ar-EG", { useGrouping: false });
+const row = (s) => '<div class="row">' + s + "</div>";
+const normalize = (t) =>
+  t
     .normalize("NFD")
     .replace(/[\p{M}ـ]/gu, "")
-    .replace(/ٱ/g, "ا")
+    .replaceAll("ٱ", "ا")
+    .replaceAll("ى", "ي")
     .trim();
-function search(q) {
-  const match = (s) => normalize(s).includes(normalize(q));
+const pages = {
+  home: ["الرئيسية", "house"],
+  quran: ["القرآن الكريم", "book-open"],
+  prayer: ["الصلاة", "clock-3"],
+  adhkar: ["الأذكار", "sunrise"],
+  more: ["المزيد", "layout-grid"],
+  plan: ["ختمتي", "book-marked"],
+  qibla: ["اتجاه القبلة", "compass"],
+  counter: ["المسبحة", "circle-dot"],
+  hisn: ["حصن المسلم", "hand-heart"],
+  names: ["أسماء الله الحسنى", "flower-2"],
+  heart: ["دواء القلوب", "heart-pulse"],
+  calendar: ["التقويم الهجري", "calendar-days"],
+  daily: ["زادي اليومي", "list-checks"],
+  alerts: ["التذكيرات", "bell"],
+  settings: ["الإعدادات", "settings"],
+  saved: ["علامات القراءة", "bookmark"],
+  read: ["المصحف", "book-open"],
+  location: ["الموقع والحساب", "map-pin"],
+  morning: ["أذكار الصباح", "sunrise"],
+  evening: ["أذكار المساء", "sunset"],
+};
+let chapters = [],
+  all = [],
+  hisn = [],
+  guide = {},
+  route,
+  arg,
+  part,
+  observer,
+  day = date(),
+  shown = date(),
+  next,
+  month = date(),
+  watch = 0;
+const tools = [
+  "morning",
+  "evening",
+  "qibla",
+  "counter",
+  "hisn",
+  "names",
+  "heart",
+  "calendar",
+  "daily",
+  "alerts",
+];
+function grid(keys) {
   return (
-    Object.entries(sections)
-      .filter(([, v]) => match(v.join(" ")))
-      .map(([k, v]) => link(k, v[0], v[1], "item"))
+    '<div class="grid">' +
+    keys
+      .map(
+        (k) =>
+          `<a href="#${k}" class="${k}"><i>${icon(pages[k][1])}</i>${pages[k][0]}</a>`,
+      )
       .join("") +
-      data
-        .filter((x) =>
-          match(
-            [
-              x.title,
-              x.body,
-              x.note,
-              x.tags,
-              x.source,
-              ...(x.choices || []),
-            ].join(" "),
+    "</div>"
+  );
+}
+const source =
+  '<a class="source" href="https://tanzil.net/" rel="noreferrer">مشروع تنزيل • الرسم العثماني برواية حفص</a>';
+const position = () => get("position", "1:1");
+const address = (r) => "read/" + r.replace(":", "/");
+function label(r) {
+  const [s, v] = r.split(":");
+  return chapters[s - 1]?.name + " • الآية " + num(+v);
+}
+function passage(r) {
+  const [s, v] = r.split(":");
+  return `<blockquote>${chapters[s - 1].verses[v - 1]}</blockquote>${link(address(r), label(r), "book-open", "source")}`;
+}
+function strip(s) {
+  return (
+    '<div class="strip">' +
+    times(s)
+      .map(
+        ({ k, t, i }) =>
+          `<div class="${+next?.t === +t ? "highlight" : ""}">${icon(signs[i])}${prayers[k]}<strong dir="ltr">${clock(t)}</strong></div>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function home() {
+  const plan = get("plan", null);
+  return `<section class="hero">${row(link("location", esc(cfg.city), "map-pin", "city") + "<span>" + hijri(date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</span>")}
+ <h1>${next ? "صلاة " + prayers[next.k] + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
+ ${next ? '<div class="remaining">متبقّي <bdi id="left">' + duration(next.t - Date.now()) + "</bdi></div>" : ""}
+ ${link("prayer", "مواقيت الصلاة", "clock-3", "primary")}</section>
+ ${strip(date())}
+ <div class="featured">${[
+   [
+     "quran",
+     "القرآن الكريم",
+     chapters.length
+       ? "متابعة القراءة • " + label(position())
+       : "بانتظار المراجعة",
+   ],
+   [
+     "plan",
+     "ختمتي",
+     plan
+       ? num(plan.done.length) + " من " + num(plan.days) + " وردًا"
+       : "حدّد مدة ختم القرآن",
+   ],
+ ]
+   .map(
+     ([k, n, sub]) =>
+       `<a href="#${k === "quran" && get("position", null) ? address(position()) : k}"><i>${icon(pages[k][1])}</i><div>${n}<small>${sub}</small></div>${icon("chevron-left")}</a>`,
+   )
+   .join("")}</div>
+ <h2>أدواتي اليومية</h2>${grid(tools)}
+ <small>الأوقات تقديرية • ${esc(cfg.city)} • ${esc(cfg.zone)}. اضغط على اسم الموقع لتغييره.</small>`;
+}
+function searchList(items) {
+  return (
+    '<input type="search" id="filter" aria-label="بحث" placeholder="بحث…"><div id="results">' +
+    items.join("") +
+    "</div>"
+  );
+}
+function reader() {
+  const s = +arg,
+    c = chapters[s - 1];
+  const p = get("plan"),
+    dayIndex = Number(location.hash.split("/")[3]);
+  const limited =
+    p && Number.isInteger(dayIndex) && dayIndex >= 0 && dayIndex < p.days;
+  const [start, end] = limited ? portion(dayIndex, p.days) : ["1:1", "114:6"];
+  const [startS, startV] = start.split(":").map(Number),
+    [endS, endV] = end.split(":").map(Number);
+  const lo = s === startS ? startV : 1,
+    hi = s === endS ? endV : c?.verses.length;
+  const suffix = limited ? "/" + dayIndex : "";
+  if (!c || s < startS || s > endS) return "السورة غير متاحة";
+  const marks = get("marks", []);
+  return `<div class="toolbar">${link("quran", "السور", "layout-grid")}${link("saved", "العلامات", "bookmark")}<label>الآية <select id="jump">${c.verses.map((_, i) => (i + 1 < lo || i + 1 > hi ? "" : `<option value="${i + 1}" ${i + 1 === +part ? "selected" : ""}>${num(i + 1)}</option>`)).join("")}</select></label></div>
+ ${limited ? link("plan/" + dayIndex, "ورد " + shift(p.start, dayIndex) + " • إلى " + label(end), "book-marked") : ""}${source}<small>اضغط على علامة الآية لحفظها. يُحفظ موضع القراءة تلقائيًا.</small>
+ ${c.verses.map((v, i) => (i + 1 < lo || i + 1 > hi ? "" : `<section id="a${i + 1}" class="ayah"><p>${v} ﴿${num(i + 1)}﴾</p><button data-do="mark:${s}:${i + 1}" aria-label="حفظ الآية ${i + 1}" aria-pressed="${marks.includes(s + ":" + (i + 1))}">${icon("bookmark")}</button></section>`)).join("")}
+ ${row((s > startS ? link("read/" + (s - 1) + "/" + (s - 1 === startS ? startV : 1) + suffix, "السورة السابقة", "arrow-right") : "") + (s < endS ? link("read/" + (s + 1) + "/1" + suffix, "السورة التالية", "chevron-left") : limited ? link("plan/" + dayIndex, "العودة لإتمام الورد", "check", "primary") : ""))}`;
+}
+function track() {
+  observer?.disconnect();
+  const target = $("#a" + (+part || 1)) || $(".ayah");
+  if (!target) return;
+  target.scrollIntoView();
+  const record = (el) => {
+    save("position", arg + ":" + el.id.slice(1));
+    $("#jump").value = el.id.slice(1);
+  };
+  record(target);
+  observer = new IntersectionObserver(
+    (entries) => {
+      const el = entries.find((e) => e.isIntersecting);
+      if (el && el.target.isConnected) record(el.target);
+    },
+    { rootMargin: "-115px 0px -" + Math.max(0, innerHeight - 145) + "px 0px" },
+  );
+  document.querySelectorAll(".ayah").forEach((e) => observer.observe(e));
+}
+function portion(i, n) {
+  const a = Math.floor((i * all.length) / n),
+    b = Math.floor(((i + 1) * all.length) / n);
+  return [all[a], all[b - 1], b - a];
+}
+function planner() {
+  const p = get("plan", null);
+  let html = `<form id="planner"><label>عدد الأيام<input type="number" required min="1" max="365" name="days" value="${p?.days || 30}"></label>
+ <label>تاريخ البداية<input required type="date" name="start" value="${p?.start || date()}" max="9998-12-31"></label><button class="primary">${p ? "بدء خطة جديدة" : "ابدأ الختمة"}</button></form><small>يُقسّم القرآن بحسب عدد الآيات، وقد تختلف مدة القراءة حسب طولها.</small>`;
+  if (!p) return html;
+  const today = (Date.parse(date()) - Date.parse(p.start)) / 86400000;
+  const i =
+    arg !== undefined
+      ? Math.max(0, Math.min(p.days - 1, Math.floor(+arg) || 0))
+      : Math.max(0, Math.min(today, p.days - 1));
+  const [first, last, count] = portion(i, p.days);
+  return `<progress max="${p.days}" value="${p.done.length}"></progress>
+ <p>اكتمل ${num(p.done.length)} من ${num(p.days)} • النهاية ${shift(p.start, p.days - 1)}</p>
+ <label>الورد<select id="portion">${Array.from({ length: p.days }, (_, j) => `<option value="${j}" ${i === j ? "selected" : ""}>${p.done.includes(j) ? "✓ " : ""}${j === today ? "اليوم • " : ""}${shift(p.start, j)}</option>`).join("")}</select></label>
+ <h2>من ${label(first)}</h2><p>إلى ${label(last)} • ${num(count)} آية</p>
+ ${row(link(address(first) + "/" + i, "قراءة الورد", "book-open", "primary") + btn("finish:" + i, p.done.includes(i) ? "إلغاء الإتمام" : "أتممت الورد"))}<details><summary>تعديل الخطة</summary>${html}</details>`;
+}
+const place = () =>
+  link("location", esc(cfg.city) + " • " + esc(cfg.zone), "map-pin", "item");
+const warning =
+  "<p>المواقيت حسابية تقريبية وقد تختلف عن وزارة الأوقاف المغربية. راجع التوقيت الرسمي، خاصة في رمضان وعند تغيير الساعة. قد لا تتوفر المواقيت قرب القطبين.</p>";
+function locationForm() {
+  return (
+    btn("gps", "تحديد موقعي الآن", "locate-fixed") +
+    `<p>الموقع يُحفظ على هذا الجهاز فقط. أعد تحديده عند السفر وتحقق من المنطقة الزمنية.</p>
+ <label>مدينة مغربية<select id="cities"><option value="">اختر مدينة</option>${Object.keys(
+   cities,
+ )
+   .map((c) => "<option>" + c + "</option>")
+   .join("")}</select></label>
+ <form id="geo"><div class="two">${["lat", "lon"].map((k, i) => `<label>${i ? "خط الطول" : "خط العرض"}<input dir="ltr" type="number" step="any" min="-${i ? 180 : 90}" max="${i ? 180 : 90}" required name="${k}" value="${cfg[k]}"></label>`).join("")}</div>
+ <label>المنطقة الزمنية<input dir="ltr" list="zones" name="zone" required value="${esc(cfg.zone)}"></label>
+ <datalist id="zones">${[...new Set([morocco, Intl.DateTimeFormat().resolvedOptions().timeZone, ...(Intl.supportedValuesOf?.("timeZone") || [])])].map((z) => "<option>" + z + "</option>").join("")}</datalist>
+ <label>طريقة الحساب<select name="method">${Object.entries(methods)
+   .map(
+     ([k, t]) =>
+       `<option value="${k}" ${cfg.method === k ? "selected" : ""}>${t}</option>`,
+   )
+   .join("")}</select></label>
+ <p>التعديل بالدقائق • الموجب للتأخير والسالب للتقديم</p>
+ <div class="two">${Object.entries(prayers)
+   .map(
+     ([k, n]) =>
+       `<label>${n}<input type="number" name="${k}" min="-60" max="60" value="${cfg.offsets[k] || 0}" required></label>`,
+   )
+   .join("")}</div>
+ <button class="primary">حفظ المواقيت</button></form>${warning}`
+  );
+}
+function qibla() {
+  const angle = adhan.Qibla(coords());
+  return (
+    place() +
+    `<h2>القبلة • ${angle.toFixed(1)}° من الشمال الحقيقي</h2>
+ <div class="dial"><div id="north">ش</div><div id="needle" style="transform:rotate(${angle}deg)">↑</div></div>
+ <p id="status" role="status">اتجاه ثابت • وجّه أعلى الشاشة شمالًا.</p>
+ ${btn("compass", "تشغيل البوصلة", "compass")}
+ <p>ضع الهاتف أفقيًا في الوضع الرأسي بعيدًا عن المعادن والمغناطيس. قد يتطلب آيفون إذن الحركة، وقد لا يوفّر أندرويد اتجاهًا مطلقًا. قد يعتمد المستشعر على الشمال المغناطيسي وتتأثر الدقّة بالمعايرة. تحقّق من علامة محلية موثوقة.</p>`
+  );
+}
+function heading(e) {
+  if (route !== "qibla") return;
+  const h = Number.isFinite(e.webkitCompassHeading)
+    ? e.webkitCompassHeading
+    : e.absolute && Number.isFinite(e.alpha)
+      ? 360 - e.alpha
+      : null;
+  if (h === null) return;
+  clearTimeout(watch);
+  $("#needle").style.transform =
+    "rotate(" + (adhan.Qibla(coords()) - h) + "deg)";
+  $("#north").style.transform = "rotate(" + -h + "deg)";
+  $("#status").textContent =
+    "قراءة تقريبية • اتجاه الجهاز " + Math.round(h % 360) + "°";
+}
+async function compass() {
+  try {
+    const D = window.DeviceOrientationEvent;
+    if (
+      !D ||
+      (D.requestPermission && (await D.requestPermission()) !== "granted")
+    )
+      throw Error();
+    if (route !== "qibla") return;
+    $("#status").textContent = "انتظار قراءة البوصلة…";
+    clearTimeout(watch);
+    watch = setTimeout(() => {
+      if (route === "qibla")
+        $("#status").textContent =
+          "لا توجد قراءة مطلقة. استخدم الزاوية الثابتة.";
+    }, 5000);
+    for (const type of ["deviceorientationabsolute", "deviceorientation"])
+      window.addEventListener(type, heading);
+  } catch {
+    toast("البوصلة غير متاحة أو لم يُمنح الإذن");
+  }
+}
+function calendar() {
+  const m = (s) => hijri(s, { month: "long", year: "numeric" });
+  let start = month;
+  for (let i = 0; i < 31 && m(shift(start, -1)) === m(month); i++)
+    start = shift(start, -1);
+  let end = start,
+    cells = "<div></div>".repeat(new Date(start).getUTCDay());
+  for (let i = 0; i < 31 && m(end) === m(start); i++) {
+    cells += `<a href="#prayer/${end}" class="${end === date() ? "highlight" : ""}" title="${hijri(end)}">${hijri(end, { day: "numeric" })}<small>${end.slice(5).replace("-", "/")}</small></a>`;
+    end = shift(end, 1);
+  }
+  return (
+    row(
+      btn("month:" + shift(start, -1), "السابق", "chevron-right") +
+        btn("month:" + date(), "اليوم", "calendar-days") +
+        btn("month:" + end, "التالي", "chevron-left"),
+    ) +
+    "<h2>" +
+    m(start) +
+    '</h2><div class="monthgrid">' +
+    ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"]
+      .map((t) => "<strong>" + t + "</strong>")
+      .join("") +
+    cells +
+    "</div><p>التقويم حسب أم القرى في المتصفح، ويتغير عند منتصف الليل. قد يختلف عن الرؤية الشرعية والإعلان الرسمي في بلدك. اختر يومًا لعرض مواقيت الصلاة.</p>"
+  );
+}
+function alerts() {
+  const a = get("alerts", {});
+  return `<form id="alerts"><label class="item"><input type="checkbox" name="prayer" ${a.prayer ? "checked" : ""}>الصّلوات الخمس</label>
+ ${["morning", "evening"].map((k) => `<label>${pages[k][0]}<input type="time" name="${k}" value="${a[k] || ""}"></label>`).join("")}
+ <small>بتوقيت ${esc(cfg.zone)}. اترك الوقت فارغًا لإلغاء التذكير.</small>
+ ${row('<button class="primary">حفظ التذكيرات</button>' + btn("mute", "إيقاف الكل", "x"))}</form>
+ <p>يعمل التنبيه داخل التطبيق أثناء تشغيل الصفحة فقط. إغلاقها أو قفل الشاشة أو تقييد البطارية في أندرويد أو آيفون قد يمنع التنبيه. إشعارات النظام تحتاج دعم المتصفح والإذن، وعلى آيفون قد تتطلب تثبيت التطبيق على الشاشة الرئيسية. لا يوجد أذان أو دفع من خادم.</p>`;
+}
+const habits = [
+  "قراءة القرآن",
+  "الصلاة",
+  "الأذكار",
+  "الصدقة",
+  "الاستغفار",
+  "صلة الرحم",
+];
+function daily() {
+  const done = get("tasks" + day, []);
+  return (
+    `<label>التاريخ<input type="date" id="day" max="${date()}" value="${day}"></label><p role="status">أنجزت ${num(done.length)} من ${num(habits.length)}</p><progress max="6" value="${done.length}"></progress>` +
+    habits
+      .map(
+        (n, i) =>
+          `<label class="item"><input type="checkbox" value="${i}" ${done.includes(i) ? "checked" : ""}>${n}</label>`,
+      )
+      .join("")
+  );
+}
+function adhkar() {
+  const ids = guide[route];
+  return (
+    "<small>مختارات من حصن المسلم • باب أذكار الصباح والمساء</small>" +
+    hisn
+      .filter((x) => ids.includes(x.id))
+      .map((x) => {
+        const k = route + date() + x.id;
+        return `<section class="dhikr"><blockquote>${esc(x.text)}</blockquote>${btn("dhikr:" + k, "عدد التكرارات • " + num(get(k, 0)), "plus")}${btn("clear:" + k, "تصفير", "rotate-ccw")}</section>`;
+      })
+      .join("")
+  );
+}
+function page() {
+  if (
+    !chapters.length &&
+    [
+      "quran",
+      "plan",
+      "adhkar",
+      "hisn",
+      "morning",
+      "evening",
+      "read",
+      "names",
+      "heart",
+      "saved",
+    ].includes(route)
+  )
+    return "المجموعة قيد المراجعة قبل إصدارها.";
+  switch (route) {
+    case "prayer": {
+      const s =
+        /^\d{4}-\d\d-\d\d$/.test(arg) && isFinite(Date.parse(arg))
+          ? arg
+          : date();
+      return (
+        place() +
+        `<label>مواقيت الصلاة<input id="when" type="date" value="${s}"></label><p>${hijri(s)}</p>` +
+        strip(s) +
+        row(
+          link("location", "ضبط المواقيت", "settings") +
+            link("alerts", "التذكيرات", "bell"),
+        ) +
+        warning
+      );
+    }
+    case "location":
+      return locationForm();
+    case "qibla":
+      return qibla();
+    case "calendar":
+      return calendar();
+    case "alerts":
+      return alerts();
+    case "daily":
+      return daily();
+    case "more":
+      return grid(["plan", ...tools, "saved", "settings"]);
+    case "adhkar":
+      return grid(["morning", "evening", "hisn", "counter", "names"]);
+    case "morning":
+    case "evening":
+      return adhkar();
+    case "hisn":
+      return (
+        "<p>حصن المسلم • سعيد بن علي بن وهف القحطاني. مرجع كل نص بابه في الكتاب، ولم تُضف أحكام على الأسانيد.</p>" +
+        searchList(
+          [...new Set(hisn.map((x) => x.section))].map(
+            (n) =>
+              `<details><summary>${esc(n)}</summary>${hisn
+                .filter((x) => x.section === n)
+                .map((x) => "<blockquote>" + esc(x.text) + "</blockquote>")
+                .join("")}</details>`,
           ),
         )
-        .map((x) => list([x]))
-        .join("") || "لا توجد نتائج"
-  );
-}
-function detail(x) {
-  const quiz = x.choices;
-  const book = /^media\/[\w-]+\.pdf$/.test(x.book)
-    ? `<a href="${x.book}" download>تنزيل الكتاب</a>`
-    : "";
-  const media =
-    book +
-    ["audio", "video"]
-      .map((m) =>
-        /^media\/[\w.-]+$/.test(x[m])
-          ? `<${m} controls preload="none" src="${x[m]}"></${m}><a href="${x[m]}" download>تنزيل على الجهاز</a>`
-          : "",
-      )
-      .join("");
-  return `<div class="row">${controls(x)}</div>${quiz ? quiz.map((v, i) => btn("answer-" + i, "circle-dot", esc(v))).join("") + '<div hidden id="solution"><strong role="status"></strong>' : ""}
- <blockquote>${esc(x.body)}</blockquote><a class="source" href="${/^https:\/\//.test(x.url) ? esc(x.url) : "#"}" target="_blank" rel="noopener noreferrer">${esc(x.source)}</a>
- <p class="note">${esc(x.note)}</p>${media}${quiz ? "</div>" : ""}
- ${x.sections.map((k) => link(k, sections[k][0], sections[k][1], "item")).join("")}`;
-}
-function personal() {
-  const done = tasks(day);
-  return (
-    `<label>التاريخ <input type="date" id="day" max="${date()}" value="${day}"></label>
- <p>خاص بهذا المتصفح. يمكن لمن يستخدم الجهاز الاطّلاع عليه.</p>` +
-    (route === "journal"
-      ? `<label>ما الذي أحمد الله عليه؟ وما الذي أودّ تغييره غدًا؟<textarea id="journal" rows="7">${esc(get("journal" + day, ""))}</textarea></label><small id="state">يُحفظ تلقائيًا على الجهاز</small>${btn("erase", "x", "مسح هذه الصفحة")}`
-      : `<p id="progress" role="status">أنجزت ${digits(done.length)} من ${digits(habits.length)}</p><progress max="6" value="${done.length}"></progress>` +
-        habits
-          .map(
-            (n, i) =>
-              `<label class="item"><input type="checkbox" value="${i}" ${done.includes(i) ? "checked" : ""}>${n}</label>`,
-          )
-          .join(""))
-  );
-}
-function settings() {
-  return `<label>حجم الخط<input id="size" type="range" min="16" max="26" value="${get("size", 18)}"></label>
- ${btn("dark", "moon-star", "الوضع الليلي", "الوضع الليلي", get("dark", false))}
- <label>تذكير يومي أثناء فتح التطبيق<input id="alarm" type="time" value="${esc(get("alarm", ""))}"></label>
- ${btn("stop", "bell", "إلغاء التذكير")}
- <h2>تثبيت التطبيق</h2><p>على آيفون افتح الموقع في سفاري، ثم اختر مشاركة ← إضافة إلى الشاشة الرئيسية. على أندرويد افتح قائمة كروم واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. على الحاسوب استخدم رمز التثبيت في شريط العنوان.</p>
- <p>بعد أول تحميل كامل تتوفّر النصوص دون اتصال. الروابط الخارجية تحتاج إلى الإنترنت.</p>
- ${Object.entries(channels)
-   .filter(([, url]) => /^https:\/\//.test(url))
-   .map(
-     ([n, url]) =>
-       `<a class="item" href="${esc(url)}" rel="noreferrer">${esc(n)}</a>`,
-   )
-   .join("")}`;
-}
-function screen() {
-  switch (route) {
-    case "search":
-      return (
-        '<input id="query" type="search" aria-label="البحث" placeholder="ابحث في جميع الأقسام…"><div id="results">' +
-        search("") +
-        "</div>"
       );
-    case "settings":
-      return settings();
-    case "counter":
-      return `<button id="count" data-action="count" aria-label="زيادة العداد"><span aria-live="polite">${digits(get("count" + date(), 0))}</span>اضغط للتسبيح</button>${btn("reset", "rotate-ccw", "تصفير عداد اليوم")}`;
-    case "daily":
-    case "journal":
-      return personal();
-    case "saved":
-      return ["bookmark", "heart"]
-        .map(
-          (k, i) =>
-            `<h2>${i ? "المفضّلة" : "المحفوظات"}</h2>` +
-            list(data.filter((x) => get(k, []).includes(x.id))).replace(
-              empty,
-              "لا توجد عناصر بعد.",
-            ),
-        )
-        .join("");
+    case "names":
+      return (
+        "<p>مختارات من الأسماء الواردة في القرآن مع دليل كل اسم.</p>" +
+        searchList(
+          Object.entries(guide.names).map(
+            ([n, r]) =>
+              "<details><summary>" +
+              n +
+              "</summary>" +
+              passage(r) +
+              "</details>",
+          ),
+        ) +
+        source
+      );
     case "heart":
       return (
-        "<p>هذه التذكيرات لا تغني عن الدعم الطبي أو النفسي عند الحاجة.</p>" +
-        "الحزن القلق الغضب الوحدة الخوف التوبة اليأس"
-          .split(" ")
+        "<small>آيات للتدبّر حسب حالتك، ولا تغني عن الرعاية المتخصصة.</small>" +
+        Object.entries(guide.heart)
           .map(
-            (t) =>
-              `<details><summary>${t}</summary>${list(records("heart").filter((x) => x.tags?.includes(t)))}</details>`,
-          )
-          .join("")
-      );
-    case "library":
-      return (
-        '<a class="item" href="https://sunnah.com/bukhari" rel="noreferrer">صحيح البخاري • قراءة عبر الإنترنت</a><a class="item" href="https://quran.ksu.edu.sa/tafseer/katheer/sura1-aya1.html" rel="noreferrer">تفسير ابن كثير • قراءة عبر الإنترنت</a>' +
-        ["تفسير ابن كثير", "صحيح البخاري"]
-          .map(
-            (n, i) =>
-              `<h2>مختارات من ${n}</h2>` +
-              list(
-                records("library").filter((x) =>
-                  (i ? x.source : x.note).includes(n),
-                ),
-              ),
+            ([n, refs]) =>
+              "<details><summary>" +
+              n +
+              "</summary>" +
+              refs.map(passage).join("") +
+              "</details>",
           )
           .join("") +
-        list(
-          records("library").filter(
-            (x) =>
-              !x.source.includes("صحيح البخاري") &&
-              !x.note.includes("تفسير ابن كثير"),
-          ),
-        ).replace("<p>" + empty + "</p>", "")
+        source
       );
-    case "read": {
-      const x = data.find((x) => x.id === id);
-      return x ? detail(x) : empty;
-    }
+    case "quran":
+      return (
+        row(
+          link(
+            address(position()),
+            "متابعة • " + label(position()),
+            "book-open",
+            "primary",
+          ) +
+            link("saved", "العلامات", "bookmark") +
+            link("plan", "ختمتي", "book-marked"),
+        ) +
+        source +
+        searchList(
+          chapters.map((c, i) =>
+            link(
+              "read/" + (i + 1) + "/1",
+              num(i + 1) +
+                " • " +
+                c.name +
+                " <small>" +
+                num(c.verses.length) +
+                " آية</small>",
+              "chevron-left",
+              "item",
+            ),
+          ),
+        )
+      );
+    case "read":
+      return reader();
+    case "saved":
+      return (
+        get("marks", [])
+          .map((r) => link(address(r), label(r), "bookmark", "item"))
+          .join("") || "لم تحفظ أي علامة بعد."
+      );
+    case "plan":
+      return planner();
+    case "counter":
+      return (
+        `<button id="count" data-do="count"><span aria-live="polite">${num(get("count" + date(), 0))}</span>اضغط للتسبيح</button>` +
+        btn("reset", "تصفير عداد اليوم", "rotate-ccw")
+      );
+    case "settings":
+      return (
+        row(
+          link("location", "الموقع والحساب", "map-pin") +
+            link("alerts", "التذكيرات", "bell"),
+        ) +
+        `<label>حجم الخط<input id="size" type="range" min="16" max="26" value="${get("size", 18)}"></label>${btn("dark", "تبديل الوضع الليلي", "moon-star")}<h2>التثبيت والخصوصية</h2><p>على آيفون افتح سفاري ثم مشاركة وإضافة إلى الشاشة الرئيسية. على أندرويد اختر التثبيت من قائمة كروم، وعلى الحاسوب من شريط العنوان. بعد اكتمال التنزيل الأول يمكنك استخدام التطبيق بلا اتصال. البيانات محلية وغير مشفرة، وقد تُفقد عند مسح بيانات الموقع.</p><h2>المصادر</h2>${source}<p>حصن المسلم • بيانات Dua Speed Reader، بترخيص CC BY 4.0. الحسابات بواسطة Adhan من Batoul Apps.</p><a href="SOURCES.md">التراخيص والمراجع</a>`
+      );
     default:
-      return list(records(route));
+      return grid(tools);
   }
+}
+function render() {
+  observer?.disconnect();
+  clearTimeout(watch);
+  for (const type of ["deviceorientationabsolute", "deviceorientation"])
+    window.removeEventListener(type, heading);
+  [route, arg, part] = (location.hash.slice(1) || "home").split("/");
+  next = upcoming();
+  const title =
+    route === "read" && chapters[+arg - 1]
+      ? "سورة " + chapters[+arg - 1].name
+      : pages[route]?.[0] || "زادنا للآخرة";
+  $("nav").innerHTML = Object.keys(pages)
+    .slice(0, 5)
+    .map((k) => link(k, ...pages[k], route === k ? "active" : ""))
+    .join("");
+  $("#tools").innerHTML =
+    link("alerts", "<span>التذكيرات</span>", "bell") +
+    link("settings", "<span>الإعدادات</span>", "settings");
+  main.innerHTML =
+    (route === "home"
+      ? home()
+      : `<article class="${route === "read" ? "reader" : ""}">${link("home", "الرئيسية", "arrow-right")}<h1>${title}</h1>${page()}</article>`) +
+    (review
+      ? '<small class="review">معاينة محلية • البيانات بانتظار المراجعة البشرية</small>'
+      : "");
+  document.title = title + " | زادنا للآخرة";
+  main.focus();
+  scrollTo(0, 0);
+  if (route === "read") track();
 }
 function theme() {
   document.documentElement.style.fontSize = get("size", 18) + "px";
   document.body.classList.toggle("dark", get("dark", false));
 }
-function render() {
-  [route, id] = (location.hash.slice(1) || "home").split("/");
-  const title =
-    sections[route]?.[0] ||
-    nav[route]?.[0] ||
-    {
-      settings: "الإعدادات",
-      search: "البحث",
-      read: data.find((x) => x.id === id)?.title,
-    }[route] ||
-    "زادنا للآخرة";
-  $("nav").innerHTML = Object.entries(nav)
-    .map(([k, v]) => link(k, ...v.slice(0, 2), route === k ? "active" : ""))
-    .join("");
-  $("#tools").innerHTML =
-    link("search", "<span>بحث</span>", "search") +
-    link("settings", "<span>الإعدادات</span>", "settings");
-  main.innerHTML =
-    (preview
-      ? '<small class="review">معاينة محلية • بانتظار المراجعة والاعتماد</small>'
-      : "") +
-    (route === "home"
-      ? home()
-      : `<article><div class="row">${link("home", "الرئيسية", "arrow-right")}</div><h1>${esc(title)}</h1>${route === "all" ? grid(tools, true) + grid(Object.keys(sections).slice(0, 10)) : screen()}</article>`);
-  document.title = title + " | زادنا للآخرة";
-  main
-    .querySelectorAll(
-      '[data-action^="bookmark-"],[data-action^="heart-"],[data-action="dark"]',
-    )
-    .forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on")));
-  main.focus();
-  window.scrollTo(0, 0);
-  $("#query")?.focus();
+function locate() {
+  if (!navigator.geolocation)
+    return toast("الموقع غير متاح. اختر المدينة يدويًا.");
+  toast("جارٍ تحديد الموقع…");
+  navigator.geolocation.getCurrentPosition(
+    ({ coords: c }) => {
+      if (!$("#geo")) return;
+      const f = $("#geo").elements;
+      f.lat.value = c.latitude.toFixed(5);
+      f.lon.value = c.longitude.toFixed(5);
+      f.zone.value =
+        Intl.DateTimeFormat().resolvedOptions().timeZone || morocco;
+      $("#cities").value = "";
+      $("#geo").dataset.gps = "yes";
+      toast("تحقق من المنطقة الزمنية ثم احفظ");
+    },
+    () => toast("تعذّر تحديد الموقع. اختر المدينة يدويًا."),
+    { timeout: 12000 },
+  );
 }
-main.onclick = async (e) => {
-  const b = e.target.closest("button");
+main.onclick = (e) => {
+  const b = e.target.closest("[data-do]");
   if (!b) return;
-  const [a, k] = b.dataset.action.split("-");
-  const x = data.find((v) => v.id === k),
-    counter = "count" + date();
-  switch (a) {
-    case "bookmark":
-    case "heart": {
-      const v = get(a, []),
-        on = !v.includes(k);
-      if (save(a, on ? [...v, k] : v.filter((i) => i !== k))) {
-        b.classList.toggle("on", on);
+  const [k, ...rest] = b.dataset.do.split(":"),
+    v = rest.join(":");
+  switch (k) {
+    case "gps":
+      locate();
+      break;
+    case "compass":
+      compass();
+      break;
+    case "mark": {
+      const a = get("marks", []),
+        on = !a.includes(v);
+      if (save("marks", on ? [...a, v] : a.filter((x) => x !== v)))
         b.setAttribute("aria-pressed", on);
-        toast(on ? "تم الحفظ" : "تمت الإزالة");
-      }
       break;
     }
-    case "share": {
-      if (preview || !x) return;
-      const text = [x.title, x.body, x.source, x.url].join("\n");
-      try {
-        if (navigator.share) await navigator.share({ text });
-        else {
-          await navigator.clipboard.writeText(text);
-          toast("تم النسخ");
-        }
-      } catch (err) {
-        if (err.name !== "AbortError") prompt("انسخ النص", text);
-      }
+    case "month":
+      month = v;
+      render();
       break;
-    }
-    case "answer": {
-      const q = data.find((v) => v.id === id);
-      $("#solution").hidden = false;
-      $("#solution strong").textContent =
-        (q.answer === +k ? "إجابة صحيحة" : "حاول مرة أخرى") +
-        " • الإجابة: " +
-        q.choices[q.answer];
-      break;
-    }
     case "dark":
       save("dark", !get("dark", false));
       theme();
-      b.setAttribute("aria-pressed", b.classList.toggle("on"));
+      break;
+    case "mute":
+      save("alerts", {});
+      render();
+      toast("تم إيقاف التذكيرات");
       break;
     case "reset":
       if (!confirm("تصفير العداد؟")) return;
     case "count": {
-      const n = a === "reset" ? 0 : get(counter, 0) + 1;
-      if (save(counter, n)) $("#count span").textContent = digits(n);
+      const key = "count" + date(),
+        n = k === "reset" ? 0 : get(key, 0) + 1;
+      if (save(key, n)) $("#count span").textContent = num(n);
       break;
     }
-    case "erase":
-      if (confirm("مسح مذكّرة هذا اليوم؟") && save("journal" + day, ""))
-        $("#journal").value = "";
+    case "dhikr":
+    case "clear": {
+      const n = k === "clear" ? 0 : get(v, 0) + 1;
+      if (save(v, n))
+        b.parentElement.querySelector("button").lastChild.textContent =
+          "عدد التكرارات • " + num(n);
       break;
-    case "stop":
-      save("alarm", "");
-      $("#alarm").value = "";
-      toast("تم إلغاء التذكير");
+    }
+    case "finish": {
+      const p = get("plan");
+      p.done = p.done.includes(+v)
+        ? p.done.filter((x) => x !== +v)
+        : [...p.done, +v];
+      save("plan", p);
+      render();
+      break;
+    }
   }
 };
 main.oninput = ({ target: t }) => {
@@ -381,76 +617,161 @@ main.oninput = ({ target: t }) => {
     save("size", +t.value);
     theme();
   }
-  if (t.id === "journal")
-    $("#state").textContent = save("journal" + day, t.value)
-      ? "تم الحفظ"
-      : "تعذّر الحفظ";
-  if (t.id === "query") $("#results").innerHTML = search(t.value);
+  if (t.id === "filter")
+    for (const el of $("#results").children)
+      el.hidden = !normalize(el.textContent).includes(normalize(t.value));
+  if (["lat", "lon"].includes(t.name)) {
+    $("#cities").value = "";
+    $("#geo").dataset.gps = "";
+  }
 };
-main.onchange = async ({ target: t }) => {
+main.onchange = ({ target: t }) => {
+  if (t.id === "cities" && t.value) {
+    const f = $("#geo").elements;
+    [f.lat.value, f.lon.value] = cities[t.value];
+    f.zone.value = morocco;
+  }
+  if (t.id === "jump") {
+    const a = location.hash.split("/");
+    a[2] = t.value;
+    if (a.join("/") === location.hash) track();
+    else location.hash = a.join("/");
+  }
+  if (t.id === "portion") location.hash = "plan/" + t.value;
+  if (t.id === "when" && t.value) location.hash = "prayer/" + t.value;
   if (t.id === "day" && t.value && t.validity.valid) {
     day = t.value;
     render();
   }
-  if (t.type === "checkbox") {
-    const a = [...main.querySelectorAll("input:checked")].map((c) => +c.value);
-    if (save("tasks" + day, a)) {
-      $("progress").value = a.length;
-      $("#progress").textContent =
-        "أنجزت " + digits(a.length) + " من " + digits(habits.length);
+  if (route === "daily" && t.type === "checkbox") {
+    const done = [...main.querySelectorAll("input:checked")].map(
+      (i) => +i.value,
+    );
+    if (save("tasks" + day, done)) {
+      $("progress").value = done.length;
+      $("main [role=status]").textContent =
+        "أنجزت " + num(done.length) + " من " + num(habits.length);
     }
   }
-  if (t.id === "alarm") {
-    save("alarm", t.value);
-    toast("يعمل التذكير أثناء فتح التطبيق");
-    if (t.value && window.Notification)
-      await Notification.requestPermission().catch(() => {});
+};
+main.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target,
+    v = Object.fromEntries(new FormData(f));
+  if (f.id === "planner") {
+    if (get("plan") && !confirm("استبدال الخطة الحالية وتقدمها؟")) return;
+    save("plan", { days: +v.days, start: v.start, done: [] });
+    if (arg !== undefined) location.hash = "plan";
+    else render();
+  }
+  if (f.id === "geo") {
+    try {
+      new Intl.DateTimeFormat("ar", { timeZone: v.zone });
+    } catch {
+      return toast("تحقق من المنطقة الزمنية");
+    }
+    const city =
+      $("#cities").value ||
+      (f.dataset.gps
+        ? "موقعي"
+        : +v.lat === cfg.lat && +v.lon === cfg.lon
+          ? cfg.city
+          : "موقع مخصص");
+    cfg = {
+      city,
+      lat: +v.lat,
+      lon: +v.lon,
+      method: v.method,
+      zone: v.zone,
+      offsets: Object.fromEntries(Object.keys(prayers).map((k) => [k, +v[k]])),
+    };
+    save("geo", cfg);
+    day = month = shown = date();
+    location.hash = "prayer";
+  }
+  if (f.id === "alerts") {
+    save("alerts", v);
+    toast("تم حفظ التذكيرات أثناء تشغيل التطبيق");
+    if (window.Notification && Object.values(v).some(Boolean)) {
+      try {
+        if ((await Notification.requestPermission()) !== "granted")
+          toast("التذكير داخل الصفحة فقط");
+      } catch {
+        toast("التذكير داخل الصفحة فقط");
+      }
+    }
   }
 };
-let current = date();
-setInterval(() => {
-  if (current !== date()) {
-    if (day === current && route !== "journal") day = date();
-    current = date();
-    if (["home", "counter", "daily"].includes(route)) render();
+function tick() {
+  if (shown !== date()) {
+    if (day === shown) day = date();
+    shown = date();
+    if (
+      [
+        "home",
+        "prayer",
+        "daily",
+        "counter",
+        "morning",
+        "evening",
+        "plan",
+      ].includes(route)
+    )
+      render();
   }
-  if (
-    get("alarm", "") === new Date().toTimeString().slice(0, 5) &&
-    get("sent", "") !== date()
-  ) {
-    save("sent", date());
-    toast("حان وقت زادك اليومي");
-    if (window.Notification?.permission === "granted")
-      navigator.serviceWorker?.ready.then((r) =>
-        r.showNotification("زادنا للآخرة", { body: "حان وقت زادك اليومي" }),
-      );
-  }
-}, 10000);
-theme();
-Promise.all(
-  ["catalog", "channels", ...(preview ? ["_review/drafts"] : [])].map((n) =>
-    fetch(n + ".json").then((r) => r.json()),
-  ),
-)
-  .then(([items, links, drafts = []]) => {
-    data = items
-      .concat(drafts)
-      .filter(
-        (x) =>
-          x.source &&
-          x.url &&
-          (preview ||
-            (x.status === "approved" && x.reviewedBy?.trim() && x.reviewedOn)),
-      );
-    channels = links;
-    window.onhashchange = render;
+  if (next && next.t <= Date.now() && ["home", "prayer"].includes(route))
     render();
-  })
-  .catch((err) => {
-    console.error(err);
-    main.textContent = "تعذّر تحميل المحتوى. أعد تحميل الصفحة.";
+  if ($("#left")) $("#left").textContent = duration(next.t - Date.now());
+}
+const review =
+  ["localhost", "127.0.0.1"].includes(location.hostname) &&
+  location.search === "?review";
+async function json(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw Error(path);
+  return r.json();
+}
+async function start() {
+  theme();
+  const release = await json("review.json");
+  if (review || (release.reviewer && release.date && release.sha256)) {
+    const datasets = await Promise.all(
+      ["quran", "hisn", "index"].map(async (k) => {
+        const res = await fetch("data/" + k + ".json"),
+          bytes = await res.arrayBuffer();
+        const hash = Array.from(
+          new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+        if (!review && release.sha256[k] !== hash)
+          throw Error("Unreviewed " + k);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      }),
+    );
+    chapters = datasets[0].chapters;
+    hisn = datasets[1];
+    guide = datasets[2];
+    all = chapters.flatMap((c, i) =>
+      c.verses.map((_, j) => i + 1 + ":" + (j + 1)),
+    );
+  }
+  window.onhashchange = render;
+  render();
+  setInterval(tick, 1000);
+  setInterval(remind, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      tick();
+      remind();
+    }
   });
+}
+start().catch((err) => {
+  console.error(err);
+  main.textContent =
+    "تعذّر تحميل البيانات أو التحقق منها. أعد فتح التطبيق مع الاتصال.";
+});
 if ("serviceWorker" in navigator)
   navigator.serviceWorker
     .register("./sw.js")
-    .catch(() => toast("تعذّر تفعيل القراءة دون اتصال"));
+    .catch(() => toast("تعذّر تفعيل وضع عدم الاتصال"));
