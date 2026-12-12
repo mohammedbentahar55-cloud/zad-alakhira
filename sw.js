@@ -1,18 +1,57 @@
-const CACHE_NAME = "zad-alakhira-v1";
-const FILES = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg"];
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES)));
-  self.skipWaiting();
-});
-self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
-  self.clients.claim();
-});
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-    const copy = response.clone();
-    caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-    return response;
-  }).catch(() => caches.match("./index.html"))));
-});
+const prefix = "zad:" + self.registration.scope + ":";
+const name = prefix + "2.0.1";
+const files = [
+  "./",
+  "index.html",
+  "editor.html",
+  "zad.css",
+  "zad.js",
+  "channels.json",
+  "catalog.json",
+  "manifest.json",
+  ...[
+    "logo.webp",
+    "192.png",
+    "512.png",
+    "icons.svg",
+    "dawn.svg",
+    "amiri-arabic-400-normal.woff2",
+    "tajawal-arabic-400-normal.woff2",
+    "tajawal-arabic-700-normal.woff2",
+  ].map((f) => "assets/" + f),
+];
+self.oninstall = (e) =>
+  e.waitUntil(caches.open(name).then((c) => c.addAll(files)));
+self.onactivate = (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys())
+        if (k.startsWith(prefix) && k !== name) await caches.delete(k);
+      await self.clients.claim();
+    })(),
+  );
+self.onfetch = (e) => {
+  const r = e.request;
+  if (r.method !== "GET" || !r.url.startsWith(self.registration.scope)) return;
+  e.respondWith(
+    (async () => {
+      const cache = await caches.open(name);
+      if (
+        ["localhost", "127.0.0.1"].includes(self.location.hostname) &&
+        r.url.endsWith("/_review/drafts.json")
+      ) {
+        try {
+          const res = await fetch(r);
+          if (res.ok) await cache.put(r, res.clone());
+          return res;
+        } catch {
+          return (await cache.match(r)) || Response.error();
+        }
+      }
+      return (
+        (await cache.match(r, { ignoreSearch: r.mode === "navigate" })) ||
+        fetch(r)
+      );
+    })(),
+  );
+};
