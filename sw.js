@@ -1,11 +1,14 @@
 const prefix = "zad:" + self.registration.scope + ":";
-const name = prefix + "3.0.0";
+const name = prefix + "4.0.0";
 const files = [
   "./",
   "index.html",
   "zad.css",
   "zad.js",
   "time.js",
+  "welcome.js",
+  "data/warsh.json",
+  "PRAYERS.md",
   "review.json",
   "SOURCES.md",
   "manifest.json",
@@ -52,4 +55,18 @@ self.onfetch = (e) => {
       );
     })(),
   );
+};
+self.onmessage = (e) => {
+  if (e.data === "offline-check")
+    e.waitUntil(
+      (async () => {
+        const cache = await caches.open(name);
+        const list = new Set((await cache.keys()).map((r) => r.url));
+        e.ports[0].postMessage(
+          files.every((f) =>
+            list.has(new URL(f, self.registration.scope).href),
+          ),
+        );
+      })(),
+    );
 };

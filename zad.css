@@ -940,3 +940,110 @@ nav a {
     width: 18px;
   }
 }
+.welcome {
+  width: min(93%, 490px);
+  max-height: 92dvh;
+  padding: 0;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  border-radius: 28px;
+  box-shadow: 0 26px 85px #183e3445;
+}
+.welcome::backdrop {
+  background: #14354665;
+  backdrop-filter: blur(5px);
+}
+.introArt {
+  height: 137px;
+  background: #fff9e9 url(assets/dawn.svg) left bottom/auto 120% no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 7%;
+}
+.introArt img {
+  border: 3px solid white;
+  box-shadow: 0 5px 16px #253d3d23;
+  border-radius: 24px;
+}
+.introBody {
+  padding: 5% 7%;
+}
+.introBody h2 {
+  outline: none;
+  margin: 0.35rem 0;
+}
+.introBody p {
+  margin: 0.35rem 0 0.65rem;
+}
+.introBody .row {
+  margin: 0.85rem 0 0.5rem;
+}
+.introBody .primary {
+  flex: 1;
+}
+.editions {
+  border: none;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.editions legend {
+  font-weight: bold;
+  margin-bottom: 0.35rem;
+}
+.editions label {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.65rem 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex: 1;
+  cursor: pointer;
+  min-width: 120px;
+  font-size: 0.92rem;
+}
+.editions label:has(:checked) {
+  border-color: #79a92c;
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: bold;
+}
+.editions input[type="radio"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+.editions + small {
+  margin-bottom: 0.65rem;
+}
+.install li {
+  margin-bottom: 0.5rem;
+}
+.install ol {
+  padding-inline-start: 1.35rem;
+}
+.basmala {
+  display: block;
+  font-weight: 400;
+  text-align: center;
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+@media (max-height: 700px) {
+  .introArt {
+    height: 98px;
+  }
+  .introArt img {
+    width: 70px;
+    height: 70px;
+  }
+}

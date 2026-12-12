@@ -9,6 +9,7 @@ with sync_playwright() as p:
  url='http://127.0.0.1:8080/zad-alakhira/'
  t.goto(url+'?review')
  t.wait_for_selector('#left')
+ t.click('dialog [data-do=skip]') if t.locator('dialog').count() else None
  t.evaluate('navigator.serviceWorker.ready.then(()=>true)')
  def go(s):
   t.evaluate('s=>{history.replaceState(null,"","#"+s);render()}',s)
@@ -46,6 +47,7 @@ with sync_playwright() as p:
  go('settings');t.click('[data-do=dark]');check("get('dark')");t.click('[data-do=dark]')
  t.goto(url);t.wait_for_selector('#left');check('chapters.length===0')
  ctx.set_offline(False);t.goto(url+'?review');t.wait_for_selector('#left')
+ t.click('dialog [data-do=skip]') if t.locator('dialog').count() else None
  t.add_script_tag(path=os.environ['AXE_PATH'])
  for r in t.evaluate("Object.keys(pages)"):
   go(r if r!='read' else 'read/1/1')

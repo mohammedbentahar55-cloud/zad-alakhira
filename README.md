@@ -8,7 +8,7 @@
 
 ## مراجعة واحدة قبل الإصدار
 
-1. يراجع مختص البيانات ومصادرها وحقوق استخدامها في [SOURCES.md](SOURCES.md)، ويطابق الآيات وأسماء السور بالرسم المعتمد، والأذكار والأبواب بالمصدر، وأدلة الأسماء والاختيارات الموضوعية. النص القرآني برواية حفص. لا تنشر قبل الاعتماد.
+1. يراجع مختص البيانات ومصادرها وحقوق استخدامها في [SOURCES.md](SOURCES.md)، ويطابق الآيات وأسماء السور بالرسم المعتمد، والأذكار والأبواب بالمصدر، وأدلة الأسماء والاختيارات الموضوعية. النص القرآني بروايتي حفص وورش، دون تسجيلات صوتية. تحقّق من شروط تحديث ورش وحقوق حصن المسلم قبل الإصدار. لا تنشر قبل الاعتماد.
 2. نفّذ `python3 _review/check.py` للتحقق من البنية واستخراج البصمات. هذا فحص تقني ولا يمنح الموافقة.
 3. بعد موافقة بشرية موثقة فقط، ضع اسم المراجع أو معرّفه في reviewer وتاريخ الاعتماد بصيغة YYYY-MM-DD في date وانسخ كائن البصمات إلى sha256 في review.json. ارفع رقم النسخة في sw.js ثم نفّذ `python3 _review/check.py --release`. يلزم اعتماد جديد عند تغيير مجموعة البيانات. لا مراجعات يومية.
 4. راجع طلب الدمج واحصل على موافقة المالك قبل الدمج في main. استخدم GitHub Pages من جذر الفرع الرئيسي. لا تنشر فرع المراجعة. آلية الحجب داخل الواجهة لا تخفي الملفات الخام في المستودع العام ولا تثبت هوية المراجع. استعمل مراجعة طلبات الدمج للتحقق من الموافقة.
@@ -31,3 +31,15 @@
 No scheduled operations. Keep relative paths for Pages. Bump the cache version for every deployment. The service worker removes only caches under its own scope prefix. The previous live project's app.js, style.css, icon.svg and README.txt remain as unused historical files. The earlier draft's editor and publishing catalog were retired. Tests and review screenshots are under _review.
 
 For the development-only browser regression suite, serve the parent directory on 127.0.0.1 port 8080 with the checkout named zad-alakhira. With Python Playwright installed, set CHROMIUM to the Chromium executable and AXE_PATH to a local axe-core axe.min.js, then run `python3 _review/browser.py`. The suite uses simulated coordinates and heading data. No test libraries ship in the app.
+
+## النسخة الجديدة
+
+في أول تشغيل اختر الرواية والمدينة أو تخطّ الإعداد. يمكن تغيير الرواية في القرآن أو الإعدادات. تُخزّن الختمات والعلامات والمواضع لكل رواية على حدة. يختلف الترقيم بين الروايتين. المراجع الأصلية في ملف الفهرس بترقيم حفص وتُعرض الآيات المقابلة من بيانات ورش.
+
+للتثبيت افتح «المزيد» ثم «دليل التثبيت». يتضمن الدليل خطوات منفصلة لسفاري وكروم ومؤشرًا للتحقق من اكتمال حفظ ملفات التطبيق. لا يثبت ملف المعاينة المحلي تطبيقًا على الجهاز. يلزم الموقع المنشور الآمن للتثبيت.
+
+راجع [نتائج مقارنة المواقيت](PRAYERS.md). لوحظت فروق تصل إلى سبع دقائق في العينة ذات المدن العشر، وفارق يقارب الساعة في سبعة أيام من أرشيف آخر بالدار البيضاء. لا تعتمد الحساب لتحديد وقت الإفطار دون مطابقة التوقيت الرسمي.
+
+The preview ZIP in _review is for local use only. Extract and open Zadona.html in a desktop browser. It embeds the review data for inspection without a server. Use HTTPS or localhost for the service worker, installation, permissions and sensor checks. No routine publishing is needed. See SOURCES.md for the pending rights and update obligations.
+
+If local HTML is blocked by the browser, run `python3 -m http.server 8765 --bind 127.0.0.1` inside the extracted preview folder and visit http://127.0.0.1:8765/Zadona.html . Keep the server running while using this option. The full app, rather than the single-file preview, includes the service worker. No remote preview site is deployed.

@@ -14,7 +14,7 @@ This Quran text can be used in any website or application, provided that its sou
 
 This copyright notice shall be included in all verbatim copies of the text, and shall be reproduced appropriately in all works derived from or containing substantial portion of it.
 
-The Arabic text and Arabic chapter names come via [Risan Bagja Pradana's Quran JSON snapshots](https://github.com/risan/quran-json/tree/main/data/tanzil). The [manifest](https://github.com/risan/quran-json/blob/main/data/meta/sources.json) hashes were compared before importing. The derived JSON arrangement is provided under [CC BY-SA 4.0](assets/cc-by-sa.txt), subject to Tanzil's verbatim terms for the underlying text. Verse strings are unchanged, including the initial basmala where present. Number decorations are separate UI. No translation or recitation is bundled. The edition is Hafs, not Warsh.
+The Arabic text and Arabic chapter names come via [Risan Bagja Pradana's Quran JSON snapshots](https://github.com/risan/quran-json/tree/main/data/tanzil). The [manifest](https://github.com/risan/quran-json/blob/main/data/meta/sources.json) hashes were compared before importing. The derived JSON arrangement is provided under [CC BY-SA 4.0](assets/cc-by-sa.txt), subject to Tanzil's verbatim terms for the underlying text. Verse strings are unchanged, including the initial basmala where present. Number decorations are separate UI. No translation or recitation is bundled. This section describes the Hafs edition.
 
 - uthmani.json SHA-256 adaebb377c60eba1bab6ef652959c7a0b4ccb4d0ca42145945c14ecdbeb4b761
 - chapters.json SHA-256 5b18adae945fcb6f9fbb865dd7dc596f89a63607a4e6617ca9e37f7f10d3386b
@@ -30,3 +30,16 @@ The name and emotional situation indexes link directly to bundled Quran passages
 - [Adhan JS 4.4.6](https://github.com/batoulapps/adhan-js), Batoul Apps, [MIT](assets/adhan.txt). Vendored UMD bundle. Spherical Qibla bearing to 21.4225241 N, 39.8261818 E. The custom Morocco calculation uses 19° and 17° as adjustable starting assumptions. No official government calendar is imported.
 - Amiri and Tajawal via Fontsource, SIL OFL in assets/amiri.txt and assets/tajawal.txt. Lucide SVG subset under assets/lucide.txt.
 - Logo and install icons from the owner's supplied ZIP. Original SVG landscape. No assets from other prayer apps.
+
+## Optional Warsh text and verification status
+
+[Qur'anpedia.net](https://quranpedia.net/) • [dump 4](https://api.quranpedia.net/dumps/mushafs-4.json.gz), version **2026-09-29**, via [Risan's snapshot](https://github.com/risan/quran-json/blob/main/data/quranpedia/warsh.json), SHA-256 f9d98e5089add2626479936ca48b8904508f208a5350855aa00ee8aa7b2b61aa. Arabic strings and Hafs mapping arrays preserved. The source metadata supplies the separate unnumbered opening basmala. The UI adds it before the first verse except in surah 9. No proprietary mushaf fonts, images, recordings or page layouts are bundled.
+
+The [source manifest](https://github.com/risan/quran-json/blob/main/data/meta/sources.json) records permission to use inside apps and requires source credit, link and dump version for redistribution. The [upstream terms](https://api.quranpedia.net/dumps/LICENSE.md) also require keeping copies current via the changes feed. Direct access to these terms failed with HTTP 403 here. **Before release** confirm current terms, dump currency and a compatible updating arrangement. No automated feed runs in this app. Hash agreement proves fidelity to the recorded snapshot only. The 6,214 Warsh verse divisions are independent from Hafs. Direct evidence uses the source crosswalk, including both Warsh 2:253 and 2:254 for Hafs 2:255.
+
+## Review record
+
+- All 6,236 Hafs and 6,214 Warsh strings, 114 chapter names, and the Warsh-to-Hafs correspondence arrays were compared exactly to the checksum-pinned sources. Reproduce with `python3 _review/verify.py DIRECTORY` using the raw files named uthmani, chapters, warsh and hisn.tgz. The first two are in the Tanzil directory of the above repository.
+- All 293 Hisn record IDs, section headings and Arabic fields matched the [npm tarball](https://registry.npmjs.org/@kazishariar/hisnul-muslim-data/-/hisnul-muslim-data-1.0.3.tgz), including its npm integrity digest and CC BY 4.0 declaration. This does not verify the publisher's authority over the book or authenticate each report. Both remain release blockers.
+- The 71 names are selected directly from Quran passages, with references in data/index.json. This list is not asserted to be exhaustive. The spelling of a name as a heading may differ from its inflected or Uthmani form in context. The seven thematic selections likewise point to verses without generating religious advice. Human review of the selections, mappings, glyph rendering and religious accuracy is required before release.
+- Prayer times are local calculations. See [the historical comparison](PRAYERS.md) for known differences. No data from that comparison is used as a religious ruling.
