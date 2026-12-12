@@ -40,7 +40,7 @@ function installation() {
  <h2>آيفون • سفاري</h2><ol><li>افتح الموقع في سفاري ثم اضغط على زر المشاركة (المربع وسهم لأعلى).</li><li>مرّر في القائمة واختر «إضافة إلى الشاشة الرئيسية». إن لم تجدها، جرّب «تعديل الإجراءات».</li><li>فعّل «فتح كتطبيق ويب» إذا ظهر، ثم اضغط «إضافة» وافتح أيقونة زادنا.</li></ol>
  <h2>أندرويد • كروم</h2><ol><li>افتح الموقع في كروم واضغط على قائمة النقاط الثلاث.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، ثم «تثبيت» إن ظهر الخيار.</li><li>أكّد التثبيت وافتح التطبيق من الأيقونة. قد يعرض المتصفح اختصارًا فقط.</li></ol>
  <h2>القراءة بلا إنترنت</h2><p>اترك التطبيق مفتوحًا حتى يكتمل التنزيل الأول، ثم أعد فتحه وجرّب وضع الطيران. قد يزيل النظام الملفات عند نقص المساحة. لا يضمن التثبيت عمل التنبيهات عند إغلاق التطبيق.</p>
- <p role="status" id="offline">جارٍ التحقق من التخزين…</p></div>`;
+ <p role="status" id="offline">جارٍ التحقق من التخزين…</p>${btn("checkOffline", "فحص التخزين", "rotate-ccw")}</div>`;
 }
 async function cacheStatus() {
   const el = $("#offline");
@@ -50,19 +50,27 @@ async function cacheStatus() {
       "هذه معاينة محلية تعمل بلا اتصال. التثبيت متاح من الموقع الآمن بعد النشر.";
     return;
   }
-  el.textContent =
-    "لم يتأكد اكتمال التنزيل بعد. تحقّق من الاتصال وأعد المحاولة.";
+  el.textContent = "جارٍ التحقق من التخزين…";
+  const unavailable = () =>
+    (el.textContent =
+      "لم يتأكد اكتمال التنزيل بعد. تحقّق من الاتصال وأعد المحاولة.");
+  const timer = setTimeout(unavailable, 5000);
   try {
     const r = await navigator.serviceWorker.ready;
     const port = new MessageChannel();
     port.port1.onmessage = (e) => {
+      clearTimeout(timer);
+      if (e.data !== true) unavailable();
       if (e.data === true)
         el.textContent =
           "تم حفظ ملفات التطبيق للقراءة بلا اتصال على هذا المتصفح.";
       port.port1.close();
     };
     r.active.postMessage("offline-check", [port.port2]);
-  } catch {}
+  } catch {
+    clearTimeout(timer);
+    unavailable();
+  }
 }
 function welcome() {
   if (get("intro3", false)) return;

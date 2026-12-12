@@ -36,7 +36,17 @@ const cities = {
   تطوان: [35.57, -5.37],
   العيون: [27.15, -13.2],
 };
+// Optional local approximation from archived autumn 2026 comparisons.
+const localMinutes = {
+  fajr: 0,
+  sunrise: -4,
+  dhuhr: 5,
+  asr: 1,
+  maghrib: 5,
+  isha: 0,
+};
 const methods = {
+  MAAdjusted: "المغرب • تقريب معدّل",
   MA: "المغرب • تقريب ١٩° / ١٧°",
   MuslimWorldLeague: "رابطة العالم الإسلامي",
   Egyptian: "الهيئة المصرية",
@@ -126,11 +136,16 @@ function hijri(
   }).format(new Date(s));
 }
 function calculated(s = date()) {
-  const p =
-    cfg.method === "MA"
-      ? new adhan.CalculationParameters("Other", 19, 17)
-      : adhan.CalculationMethod[cfg.method]();
-  p.adjustments = { ...p.adjustments, ...cfg.offsets };
+  const p = ["MA", "MAAdjusted"].includes(cfg.method)
+    ? new adhan.CalculationParameters("Other", 19, 17)
+    : adhan.CalculationMethod[cfg.method]();
+  // User offsets add to the method defaults, including MWL's Dhuhr adjustment.
+  for (const key of Object.keys(prayers)) {
+    p.adjustments[key] =
+      (p.adjustments[key] || 0) +
+      (cfg.method === "MAAdjusted" ? localMinutes[key] : 0) +
+      (cfg.offsets[key] || 0);
+  }
   const t = new adhan.PrayerTimes(coords(), new Date(s + "T12:00:00"), p);
   return Object.keys(prayers).map((k, i) => ({ k, i, t: t[k] }));
 }
@@ -299,7 +314,7 @@ function ministryDay(s) {
   if (
     !id ||
     !get("habous", false) ||
-    cfg.method !== "MA" ||
+    !["MA", "MAAdjusted"].includes(cfg.method) ||
     Object.values(cfg.offsets).some(Boolean)
   )
     return null;

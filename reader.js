@@ -149,7 +149,7 @@ function controls() {
  <button data-book="${isPage() ? "verse" : "page"}">${isPage() ? "آية بآية" : "المصحف"}</button>
  <button id="fontPanel" aria-expanded="false" aria-controls="readOptions">الخط</button>
  <button id="focusRead">${document.body.classList.contains("focused") ? "خروج" : "ملء الشاشة"}</button>
- <div id="readOptions" hidden><label>حجم الخط<input type="range" min="22" max="50" id="readerSize" value="${get("readerSize", 31)}"></label><button id="night" aria-pressed="${get("dark", false)}">${icon("moon-star")}ليلي</button></div></div>`;
+ <small id="readingPlace" aria-label="موضع القراءة"></small><div id="readOptions" hidden><label>حجم الخط<input type="range" min="22" max="50" id="readerSize" value="${get("readerSize", 31)}"></label><button id="night" aria-pressed="${get("dark", false)}">${icon("moon-star")}ليلي</button></div></div>`;
 }
 function pageReader() {
   const d = divisions[edition],
@@ -197,18 +197,53 @@ function pageReader() {
  ${after ? link(pageRoute(p + 1, pageStart(p + 1), day), "التالية", "chevron-left") : limited ? link("plan/" + day, "ختمتي", "check") : "<div></div>"}</div></section>
  <small>حدود الصفحات وفق مصحف المدينة. تتغيّر الأسطر مع حجم الخط. اضغط رقم الآية لحفظها.</small>${source}`;
 }
+function rememberReading(ref, folio = 0) {
+  const id = globalId(ref);
+  if (!id) return;
+  const page = folio || division("page", id);
+  const index = location.hash.split("/")[3];
+  const plan = index ? activePlan() : null;
+  const range = currentPortion(plan, index);
+  if (
+    range &&
+    id >= range.lo &&
+    id <= range.hi &&
+    !plan.done.includes(+index)
+  ) {
+    plan.positions ??= {};
+    plan.positions[index] = {
+      id,
+      page: Math.max(range.first, Math.min(range.last, page)),
+    };
+    save(editionKey("plan"), plan);
+  }
+  save(editionKey("position"), ref);
+  save(editionKey("lastPage"), folio);
+  const status = $("#readingPlace");
+  if (status)
+    status.textContent = [
+      edition === "hafs" ? "حفص" : "ورش",
+      "جزء " + num(division("juz", id)),
+      "حزب " + num(division("hizb", id)),
+      "ص " + num(page),
+    ].join("  •  ");
+}
 function trackPage() {
   const target = $("#v" + globalId(arg + ":" + part));
   if (!target) return;
   const record = (el) => {
-    save(editionKey("position"), el.dataset.ref);
-    save(editionKey("lastPage"), pageNumber);
+    rememberReading(el.dataset.ref, pageNumber);
   };
   record(target);
   if (target === $(".segment")) $(".readingBar").scrollIntoView();
   else target.scrollIntoView();
+  // Near the bottom scrollIntoView is clamped. Don't let a neighbouring
+  // verse in the initial observer frame replace the requested reference.
+  let lastY = scrollY;
   observer = new IntersectionObserver(
     (entries) => {
+      if (scrollY === lastY) return;
+      lastY = scrollY;
       const visible = entries.find(
         (x) => x.isIntersecting && x.target.isConnected,
       );
@@ -248,7 +283,18 @@ $("main").addEventListener("click", (e) => {
     save("readingMode", b.dataset.book);
     if (route === "read") {
       const day = location.hash.split("/")[3];
-      const dest = "#" + address(position()) + (day ? "/" + day : "");
+      const ref = position(),
+        id = globalId(ref);
+      const p = +location.hash.split("/")[4];
+      const dest =
+        "#" +
+        (isPage() &&
+        p >= 1 &&
+        p <= 604 &&
+        pageStart(p) <= id &&
+        id < (divisions[edition].page[p] || all.length + 1)
+          ? pageRoute(p, id, day || "")
+          : address(ref) + (day ? "/" + day : ""));
       if (location.hash !== dest) {
         location.hash = dest;
         return;

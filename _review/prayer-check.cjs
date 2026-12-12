@@ -4,6 +4,7 @@ const fs = require("fs"),
 eval(
   fs.readFileSync("time.js", "utf8") +
     `
+if(process.argv.includes("--adjusted"))cfg.method="MAAdjusted"
 const dir=process.argv[2]+'/'
 const data=JSON.parse(fs.readFileSync(dir+'data/cities.json')).cities
 const mins=s=>Number(s.slice(0,2))*60+Number(s.slice(3))

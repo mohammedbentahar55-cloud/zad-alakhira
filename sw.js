@@ -1,5 +1,5 @@
 const prefix = "zad:" + self.registration.scope + ":";
-const name = prefix + "7.0.0";
+const name = prefix + "8.0.1";
 const files = [
   "./",
   "index.html",
@@ -11,6 +11,11 @@ const files = [
   "khatmah.js",
   "data/divisions.json",
   "assets/quran-meta.txt",
+  "assets/cc-by-sa.txt",
+  "assets/adhan.txt",
+  "assets/amiri.txt",
+  "assets/tajawal.txt",
+  "assets/lucide.txt",
   "data/warsh.json",
   "PRAYERS.md",
   "review.json",

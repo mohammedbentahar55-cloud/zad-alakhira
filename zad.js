@@ -110,8 +110,10 @@ function strip(s) {
 }
 function home() {
   const plan = activePlan();
+  const pending = plan ? schedule(plan, date()) : null;
+  const saved = get(editionKey("position"), null);
   return `<section class="hero">${row(link("location", esc(cfg.city), "map-pin", "city") + "<span>" + (ministryDates()[date()] ? "جدول الوزارة • " + esc(ministryDates()[date()].hijri) : "أم القرى • " + hijri(date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })) + "</span>")}
- <div>${liveTime()} • ${next?.official ? "جدول الوزارة" : "تقديري"}</div>
+ <div class="timeLine">${liveTime()}<small>${next?.official ? "جدول الوزارة" : "تقديري"}</small></div>
  <h1>${next ? "صلاة " + prayers[next.k] + (date(next.t) !== date() ? " غدًا" : "") + " <bdi>" + clock(next.t) + "</bdi>" : "المواقيت غير متاحة"}</h1>
  ${next ? '<div class="remaining">متبقّي <bdi id="left">' + duration(next.t - Date.now()) + "</bdi></div>" : ""}
  ${link("prayer", "مواقيت الصلاة", "clock-3", "primary")}</section>
@@ -121,30 +123,38 @@ function home() {
      "quran",
      "القرآن الكريم",
      chapters.length
-       ? "متابعة القراءة • " + label(position())
+       ? saved
+         ? label(position())
+         : "تصفّح السور والأجزاء"
        : "بانتظار المراجعة",
    ],
    [
      "plan",
      "ختمتي",
      plan
-       ? num(plan.done.length) + " من " + num(plan.days) + " وردًا"
+       ? num(plan.done.length) +
+         " من " +
+         num(plan.days) +
+         " وردًا" +
+         (pending.missed.length
+           ? " • " + num(pending.missed.length) + " فائت"
+           : "")
        : "حدّد مدة ختم القرآن",
    ],
  ]
    .map(
      ([k, n, sub]) =>
-       `<a href="#${k === "quran" && get(editionKey("position"), null) ? resume() : k}"><i>${icon(pages[k][1])}</i><div>${n}<small>${sub}</small></div>${icon("chevron-left")}</a>`,
+       `<a href="#${k === "quran" && get(editionKey("position"), null) ? resume() : k}"><i>${icon(pages[k][1])}</i><div>${n}<small>${sub}</small>${k === "plan" && plan ? `<progress aria-label="الأوراد المكتملة" max="${plan.days}" value="${plan.done.length}"></progress>` : ""}</div>${icon("chevron-left")}</a>`,
    )
    .join("")}</div>
- <h2>أدواتي اليومية</h2>${grid(tools)}
+ <div class="toolHeading"><h2>أدواتي اليومية</h2>${link("saved", "علاماتي", "bookmark")}</div>${grid(tools)}
  <small>${ministryDay(date()) ? "جدول الوزارة" : "الأوقات تقديرية"} • ${esc(cfg.city)} • ${esc(zoneLabel())}. اضغط على اسم الموقع لتغييره.</small>`;
 }
 function searchList(items) {
   return (
     '<input type="search" id="filter" aria-label="بحث" placeholder="بحث…"><div id="results">' +
     items.join("") +
-    "</div>"
+    '</div><p id="emptySearch" role="status" hidden>لا توجد نتائج مطابقة</p>'
   );
 }
 function reader() {
@@ -173,13 +183,17 @@ function track() {
   if (target === $(".ayah")) $(".readingBar").scrollIntoView();
   else target.scrollIntoView();
   const record = (el) => {
-    save(editionKey("position"), arg + ":" + el.id.slice(1));
-    save(editionKey("lastPage"), 0);
+    rememberReading(arg + ":" + el.id.slice(1));
     $("#jump").value = el.id.slice(1);
   };
   record(target);
+  // Near the bottom scrollIntoView is clamped. Don't let a neighbouring
+  // verse in the initial observer frame replace the requested reference.
+  let lastY = scrollY;
   observer = new IntersectionObserver(
     (entries) => {
+      if (scrollY === lastY) return;
+      lastY = scrollY;
       const el = entries.find((e) => e.isIntersecting);
       if (el && el.target.isConnected) record(el.target);
     },
@@ -202,7 +216,7 @@ function sourcePanel(s) {
  ${
    id
      ? `<details><summary>مصدر المواقيت</summary><label class="item"><input id="habous" type="checkbox" ${get("habous", false) ? "checked" : ""}>تفضيل جدول الوزارة عند توفره</label>
- <small>عند التفعيل يتصل التطبيق بموقع الوزارة برقم المدينة فقط دون إحداثياتك. يتطلب اختيار طريقة المغرب دون تعديلات. قد يحجب المتصفح الاتصال فتظهر التقديرات. يمكنك فتح الرابط مباشرة للمقارنة.</small>
+ <small>عند التفعيل يتصل التطبيق بموقع الوزارة برقم المدينة فقط دون إحداثياتك. يتطلب إحدى طريقتي المغرب دون تعديل يدوي. قد يحجب المتصفح الاتصال فتظهر التقديرات. يمكنك فتح الرابط مباشرة للمقارنة.</small>
  ${get("habous", false) ? btn("sync", "تحديث الجدول", "rotate-ccw") : ""}</details>`
      : "<small>اختر مدينة مغربية لمراجعة جدولها.</small>"
  }`
@@ -239,6 +253,7 @@ function locationForm() {
        `<option value="${k}" ${cfg.method === k ? "selected" : ""}>${t}</option>`,
    )
    .join("")}</select></label>
+ <details><summary>كيف تُحسب المواقيت؟</summary><p>يعتمد الخياران المغربيان زاويتي ١٩° للفجر و١٧° للعشاء. التقريب المعدّل اختياري ويقدّم الشروق ٤ دقائق ويؤخّر الظهر والمغرب ٥ دقائق والعصر دقيقة، وفق مقارنة بأرشيف خريف ٢٠٢٦. لم يُختبر في رمضان. تحقّق من الجدول الرسمي قبل الصيام.</p></details>
  <p>التعديل بالدقائق • الموجب للتأخير والسالب للتقديم</p>
  <div class="two">${Object.entries(prayers)
    .map(
@@ -351,7 +366,7 @@ const habits = [
 function daily() {
   const done = get("tasks" + day, []);
   return (
-    `<label>التاريخ<input type="date" id="day" max="${date()}" value="${day}"></label><p role="status">أنجزت ${num(done.length)} من ${num(habits.length)}</p><progress max="6" value="${done.length}"></progress>` +
+    `<label>التاريخ<input type="date" id="day" max="${date()}" value="${day}"></label><p role="status">أنجزت ${num(done.length)} من ${num(habits.length)}</p><progress aria-label="الأعمال المنجزة" max="6" value="${done.length}"></progress>` +
     habits
       .map(
         (n, i) =>
@@ -420,7 +435,17 @@ function page() {
     case "daily":
       return daily();
     case "more":
-      return grid(["plan", ...tools, "saved", "install", "settings"]);
+      return searchList(
+        [
+          "quran",
+          "plan",
+          "saved",
+          "prayer",
+          ...tools,
+          "install",
+          "settings",
+        ].map((k) => link(k, ...pages[k], "item")),
+      );
     case "adhkar":
       return grid(["morning", "evening", "hisn", "counter", "names"]);
     case "morning":
@@ -489,16 +514,20 @@ function page() {
       return controls() + (isPage() ? pageReader() : reader());
     case "saved":
       return (
-        get(editionKey("marks"), [])
+        editions() +
+        (get(editionKey("marks"), [])
           .map((r) => link(address(r), label(r), "bookmark", "item"))
-          .join("") || "لم تحفظ أي علامة بعد."
+          .join("") || "لم تحفظ أي علامة بعد.")
       );
     case "plan":
       return planner();
     case "counter":
       return (
         `<button id="count" data-do="count"><span aria-live="polite">${num(get("count" + date(), 0))}</span>اضغط للتسبيح</button>` +
-        btn("reset", "تصفير عداد اليوم", "rotate-ccw")
+        row(
+          btn("undoCount", "تراجع", "arrow-right") +
+            btn("reset", "تصفير عداد اليوم", "rotate-ccw"),
+        )
       );
     case "install":
       return installation();
@@ -528,13 +557,32 @@ function render() {
     route === "read" && chapters[+arg - 1]
       ? "سورة " + chapters[+arg - 1].name
       : pages[route]?.[0] || "زادنا للآخرة";
+  const parent =
+    {
+      read: "quran",
+      saved: "quran",
+      plan: "quran",
+      location: "prayer",
+      morning: "adhkar",
+      evening: "adhkar",
+      hisn: "adhkar",
+      counter: "adhkar",
+    }[route] || route;
+  const section = Object.keys(pages).slice(0, 5).includes(parent)
+    ? parent
+    : "more";
   $("nav").innerHTML = Object.keys(pages)
     .slice(0, 5)
-    .map((k) => link(k, ...pages[k], route === k ? "active" : ""))
+    .map((k) => link(k, ...pages[k], section === k ? "active" : ""))
     .join("");
+  $("nav .active")?.setAttribute(
+    "aria-current",
+    section === route ? "page" : "location",
+  );
   $("#tools").innerHTML =
     link("alerts", "<span>التذكيرات</span>", "bell") +
     link("settings", "<span>الإعدادات</span>", "settings");
+  main.dataset.route = route;
   main.innerHTML =
     (route === "home"
       ? home()
@@ -590,6 +638,9 @@ main.onclick = (e) => {
   const [k, ...rest] = b.dataset.do.split(":"),
     v = rest.join(":");
   switch (k) {
+    case "checkOffline":
+      cacheStatus();
+      break;
     case "sync":
       syncMinistry(true);
       break;
@@ -617,8 +668,12 @@ main.onclick = (e) => {
     case "mark": {
       const a = get(editionKey("marks"), []),
         on = !a.includes(v);
-      if (save(editionKey("marks"), on ? [...a, v] : a.filter((x) => x !== v)))
+      if (
+        save(editionKey("marks"), on ? [...a, v] : a.filter((x) => x !== v))
+      ) {
         b.setAttribute("aria-pressed", on);
+        if (on) rememberReading(v, isPage() ? pageNumber : 0);
+      }
       break;
     }
     case "month":
@@ -639,14 +694,19 @@ main.onclick = (e) => {
       break;
     case "reset":
       if (!confirm("تصفير العداد؟")) return;
+    case "undoCount":
     case "count": {
       const key = "count" + date(),
-        n = k === "reset" ? 0 : get(key, 0) + 1;
+        n =
+          k === "reset"
+            ? 0
+            : Math.max(0, get(key, 0) + (k === "undoCount" ? -1 : 1));
       if (save(key, n)) $("#count span").textContent = num(n);
       break;
     }
     case "dhikr":
     case "clear": {
+      if (k === "clear" && !confirm("تصفير تكرارات هذا الذكر؟")) return;
       const n = k === "clear" ? 0 : get(v, 0) + 1;
       if (save(v, n))
         b.parentElement.querySelector("button").lastChild.textContent =
@@ -685,9 +745,11 @@ main.oninput = ({ target: t }) => {
     theme();
   }
   if (t.id === "filter" && route === "quran") return findText(t.value);
-  if (t.id === "filter")
+  if (t.id === "filter") {
     for (const el of $("#results").children)
       el.hidden = !normalize(el.textContent).includes(normalize(t.value));
+    $("#emptySearch").hidden = !!$("#results > :not([hidden])");
+  }
   if (["lat", "lon"].includes(t.name)) {
     $("#cities").value = "";
     $("#geo").dataset.gps = "";

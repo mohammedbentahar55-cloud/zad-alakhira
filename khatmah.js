@@ -113,6 +113,18 @@ function summary(n) {
     groupNames[k] + " • " + num(a) + (a !== b ? " – " + num(b) : "") + " يوميًا"
   );
 }
+function planPreview(n, start) {
+  if (!Number.isInteger(n) || n < 1 || n > 365 || !start) return "";
+  const first = rangeFor(0, { days: n });
+  return `<small>أول ورد • ${taskName(first)}</small><strong>الختم المتوقع • ${planDate(shift(start, n - 1))}</strong>`;
+}
+function updatePreview() {
+  const { days, start } = $("#planner").elements;
+  $("#unitHint").textContent = summary(+days.value);
+  $("#planPreview").innerHTML = start.validity.valid
+    ? planPreview(+days.value, start.value)
+    : "";
+}
 function planForm(p) {
   const n = p?.days || 30,
     custom = !presets.includes(n);
@@ -121,6 +133,7 @@ function planForm(p) {
  <label id="customDays" ${custom ? "" : "hidden"}>عدد الأيام<input type="number" min="1" max="365" name="days" required value="${n}"></label>
  <p class="unitHint" role="status">${icon("book-open")}<span id="unitHint">${summary(n)}</span></p>
  <label>تاريخ البداية<input required type="date" name="start" min="1900-01-01" max="9998-12-31" value="${date()}"></label>
+ <div id="planPreview" aria-live="polite">${planPreview(n, date())}</div>
  <button class="primary" type="submit">${p ? "استبدال الخطة" : "ابدأ الختمة"} ${icon("chevron-left")}</button></form>`;
 }
 function sourceInfo() {
@@ -177,6 +190,15 @@ function planner() {
     ? pending.reduce((a, n) => (p.dates[n] > a ? p.dates[n] : a), "")
     : p.completed;
   const href = pageRoute(r.first, r.lo, i);
+  const saved = p.positions?.[i];
+  const resumeHref =
+    !done &&
+    saved &&
+    saved.id >= r.lo &&
+    saved.id <= r.hi &&
+    (saved.id !== r.lo || saved.page > r.first)
+      ? pageRoute(saved.page, saved.id, i)
+      : null;
   const dueLabel =
     p.dates[i] === today
       ? done
@@ -208,7 +230,8 @@ function planner() {
  <h2>${taskName(r)}</h2>
  ${r.k === "page" ? "" : "<small>الصفحات " + num(r.first) + " – " + num(r.last) + "</small>"}
  <p>من ${r.from ? "تتمة " : ""}${label(start)}<br>إلى ${r.until ? "بداية " : ""}${label(end)}</p>
- ${row(link(href, done ? "إعادة القراءة" : "قراءة الورد", "book-open", "primary") + btn("finish:" + i, done ? "إلغاء الإتمام" : "أتممت الورد", done ? "rotate-ccw" : "check"))}
+ ${row(link(resumeHref || href, resumeHref ? "متابعة الورد" : done ? "إعادة القراءة" : "قراءة الورد", "book-open", "primary") + btn("finish:" + i, done ? "إلغاء الإتمام" : "أتممت الورد", done ? "rotate-ccw" : "check"))}
+ ${resumeHref ? link(href, "قراءة من البداية", "rotate-ccw", "source") : ""}
  </section>
  ${due.length > 1 ? "<details open><summary>أوراد اليوم المتبقية • " + num(due.length) + "</summary>" + list(due) + "</details>" : ""}
  ${
@@ -247,9 +270,8 @@ $("main").addEventListener("click", (e) => {
     input.focus();
     input.select();
   } else input.value = b.dataset.period;
-  $("#unitHint").textContent = summary(+input.value);
+  updatePreview();
 });
 $("main").addEventListener("input", (e) => {
-  if (e.target.name === "days")
-    $("#unitHint").textContent = summary(+e.target.value);
+  if (e.target.form?.id === "planner") updatePreview();
 });
