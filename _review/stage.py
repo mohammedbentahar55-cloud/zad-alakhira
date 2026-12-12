@@ -12,13 +12,8 @@ if root in target.parents or root == target or target.exists():
     sys.exit('Choose a new directory outside the repository')
 checked=subprocess.run([sys.executable, str(root/'_review/check.py')]+(['--release'] if args.release else []))
 if checked.returncode: sys.exit(checked.returncode)
-files = ['index.html','manifest.json','sw.js','review.json','PRAYERS.md','SOURCES.md',
-         'zad.css','time.js','welcome.js','hijri.js','reader.js','khatmah.js','zad.js']
-files += ['assets/'+x for x in ('192.png','512.png','logo.webp','dawn.svg','icons.svg',
-          'adhan.js','adhan.txt','amiri.txt','tajawal.txt','quran-meta.txt','lucide.txt',
-          'cc-by-sa.txt','amiri-arabic-400-normal.woff2','tajawal-arabic-400-normal.woff2',
-          'tajawal-arabic-700-normal.woff2')]
-files += ['data/'+x+'.json' for x in ('quran','warsh','index','divisions','hisn')]
+from cache_manifest import refresh
+files = refresh(root,check=True)
 if not args.release and json.loads((root/'review.json').read_text()).get('reviewer'):
     sys.exit('An approval exists. Use --release to validate it.')
 target.mkdir(parents=True)

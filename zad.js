@@ -678,7 +678,7 @@ main.onclick = (e) => {
     v = rest.join(":");
   switch (k) {
     case "checkOffline":
-      cacheStatus();
+      cacheStatus(true);
       break;
     case "sync":
       syncMinistry(true);
@@ -1028,9 +1028,29 @@ async function start() {
 start().catch((err) => {
   console.error(err);
   main.textContent =
-    "تعذّر تحميل البيانات أو التحقق منها. أعد فتح التطبيق مع الاتصال.";
+    "تعذّر تحميل البيانات أو التحقق منها. اتصل بالإنترنت ثم أعد المحاولة.";
+  const retry = document.createElement("button");
+  retry.className = "primary";
+  retry.textContent = "إصلاح التنزيل وإعادة المحاولة";
+  retry.onclick = async () => {
+    retry.disabled = true;
+    const worker = await prepareOffline();
+    if (!worker.error) {
+      const channel = new MessageChannel();
+      await new Promise(resolve => {
+        const timer = setTimeout(resolve, 60000);
+        channel.port1.onmessage = () => { clearTimeout(timer); resolve(); };
+        try {
+          worker.postMessage("offline-repair", [channel.port2]);
+        } catch {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+      channel.port1.close();
+    }
+    location.reload();
+  };
+  main.append(retry);
 });
-if ("serviceWorker" in navigator)
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(() => toast("تعذّر تفعيل وضع عدم الاتصال"));
+if ("serviceWorker" in navigator) prepareOffline();
