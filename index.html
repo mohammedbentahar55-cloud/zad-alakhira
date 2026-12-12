@@ -1,102 +1,50 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#145c45">
-  <meta name="description" content="زَادُنَا لِلْآخِرَةِ — آيات، أذكار، أدعية، ووقفات إيمانية.">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <title>زَادُنَا لِلْآخِرَةِ </title>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand-mark" aria-hidden="true">۞</div>
-    <div>
-      <p class="eyebrow">رفيقك إلى الخير</p>
-      <h1>زاد الآخرة</h1>
+  <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://www.habous.gov.ma; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+  />
+  <link
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    href="assets/tajawal-arabic-400-normal.woff2"
+    crossorigin
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="زادنا للآخرة" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#fff9e9" />
+  <title>زادنا للآخرة – Zadona Lilakhira</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/192.png" />
+  <link rel="icon" href="assets/192.png" />
+  <link rel="stylesheet" href="zad.css" />
+  <header>
+    <div class="wrap">
+      <a class="brand" href="#home"
+        ><img
+          src="assets/logo.webp"
+          width="68"
+          height="68"
+          alt="زادنا للآخرة • الرئيسية"
+      /></a>
+      <nav aria-label="التنقل الرئيسي"></nav>
+      <div id="tools"></div>
     </div>
-    <button id="installBtn" class="install-btn" hidden>تثبيت</button>
   </header>
-
-  <main>
-    <section class="hero">
-      <p class="hero-label">وَقْفَةُ الْيَوْمِ</p>
-      <h2>وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَى</h2>
-      <p class="hero-ref">سورة البقرة · الآية 197</p>
-      <p class="hero-note">اجعل لنفسك كل يوم نصيباً من ذكر الله.</p>
-    </section>
-
-    <section class="daily-card" aria-labelledby="dailyTitle">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">رسالة اليوم</p>
-          <h2 id="dailyTitle">وقفة مع النفس</h2>
-        </div>
-        <span class="pill">تذكير</span>
-      </div>
-      <p id="dailyText" class="daily-text">لا نحتاج أن نكون كاملين حتى نبدأ طريق الإصلاح؛ نحتاج فقط إلى صدق النية وخطوة صغيرة نحو الله.</p>
-      <div class="card-actions">
-        <button id="dailyShare" class="secondary-btn">مشاركة التذكرة</button>
-        <button id="dailySave" class="icon-btn" aria-label="حفظ التذكرة">♡</button>
-      </div>
-    </section>
-
-    <section class="content-section">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">تصفّح المحتوى</p>
-          <h2>أبواب الخير</h2>
-        </div>
-      </div>
-      <div class="category-grid">
-        <button class="category active" data-category="الكل"><span>✦</span> الكل</button>
-        <button class="category" data-category="آيات"><span>۞</span> آيات وتدبر</button>
-        <button class="category" data-category="أدعية"><span>♡</span> أدعية وأذكار</button>
-        <button class="category" data-category="أحاديث"><span>❖</span> أحاديث نبوية</button>
-        <button class="category" data-category="وقفات"><span>☘</span> وقفة مع النفس</button>
-        <button class="category" data-category="تربية"><span>❋</span> لنربي أبناءنا</button>
-      </div>
-      <label class="search-box">
-        <span aria-hidden="true">⌕</span>
-        <input id="searchInput" type="search" placeholder="قلّب على آية، دعاء، أو موضوع..." autocomplete="off">
-      </label>
-      <div class="list-heading">
-        <h3 id="listTitle">مختارات إيمانية</h3>
-        <span id="resultCount" class="muted"></span>
-      </div>
-      <div id="contentList" class="content-list"></div>
-      <p id="emptyState" class="empty-state" hidden>ما لقينا حتى محتوى مطابق. جرّب كلمة أخرى.</p>
-    </section>
-
-    <section class="about-card">
-      <div class="about-symbol">☘</div>
-      <div>
-        <h2>زاد الآخرة</h2>
-        <p>مساحة للتذكير بالله، ونشر الخير، والتواصي بالحق والصبر.</p>
-      </div>
-    </section>
-  </main>
-
-  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-    <button class="nav-item selected" data-view="home"><span>⌂</span>الرئيسية</button>
-    <button class="nav-item" data-view="favorites"><span>♡</span>المفضلة</button>
-    <button class="nav-item" id="shareApp"><span>↗</span>شارك الخير</button>
-  </nav>
-
-  <dialog id="detailDialog" class="detail-dialog">
-    <button id="closeDialog" class="close-dialog" aria-label="إغلاق">×</button>
-    <p id="detailCategory" class="eyebrow"></p>
-    <h2 id="detailTitle"></h2>
-    <p id="detailBody" class="detail-body"></p>
-    <p id="detailSource" class="detail-source"></p>
-    <div class="card-actions">
-      <button id="detailShare" class="secondary-btn">مشاركة</button>
-      <button id="detailSave" class="icon-btn" aria-label="حفظ للمفضلة">♡</button>
-    </div>
-  </dialog>
-  <footer>اللهم اجعل هذا العمل خالصاً لوجهك الكريم.</footer>
-  <script src="app.js"></script>
-</body>
+  <main class="wrap" tabindex="-1">جارٍ التحميل…</main>
+  <div id="toast" role="status"></div>
+  <script src="assets/adhan.js" defer></script>
+  <script src="time.js" defer></script>
+  <script src="hijri.js" defer></script>
+  <script src="welcome.js" defer></script>
+  <script src="reader.js" defer></script>
+  <script src="khatmah.js" defer></script>
+  <script src="zad.js" defer></script>
 </html>
